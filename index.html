@@ -760,13 +760,14 @@ const flashMove = m => {
   if (m === mvLast) return; mvLast = m;
   const n = moveName(m); if (!n) return;
   const box = mvLayout(), size = box.row ? 18 : 26, line = size * 1.25;
-  const pair = mvCols.map(col => { const i = document.createElement('i'); i.textContent = n; i.style.fontSize = size + 'px'; col.appendChild(i); return i; });
+  // one copy flows each way from the centre: left/right on phones, up/down in each side column on desktop
+  const slots = box.row ? [[mvCols[0], -1], [mvCols[1], 1]] : [[mvCols[0], -1], [mvCols[0], 1], [mvCols[1], -1], [mvCols[1], 1]];
+  const pair = slots.map(([col, dir]) => { const i = document.createElement('i'); i.textContent = n; i.style.fontSize = size + 'px'; i.dataset.dir = dir; col.appendChild(i); return i; });
   mvStack.unshift(pair);
   mvStack.splice(8).forEach(pr => pr.forEach(i => i.remove()));
-  // small move log: newest on the centre line, older ones step upward and dim
   // transitions keep pace with the move rate, so fast solves stay crisp instead of smearing
   const now = performance.now(), d = Math.max(25, Math.min(140, (now - mvAt) * .7)); mvAt = now;
-  mvStack.forEach((pr, k) => pr.forEach((i, side) => { i.style.transition = `transform ${d}ms cubic-bezier(.2,.7,.3,1),opacity ${d}ms ease`; i.style.transform = box.row ? `translateX(${(side ? k : -k) * size * 2.2}px)` : `translateY(${-k * line}px)`; i.style.opacity = box.row && side && !k ? 0 : .9 * .7 ** k; }));
+  mvStack.forEach((pr, k) => pr.forEach(i => { i.style.transition = `transform ${d}ms cubic-bezier(.2,.7,.3,1),opacity ${d}ms ease`; const dir = +i.dataset.dir; i.style.transform = box.row ? `translateX(${dir * k * size * 2.2}px)` : `translateY(${dir * k * line}px)`; i.style.opacity = dir > 0 && !k ? 0 : .9 * .7 ** k; }));
   clearTimeout(mvT);
   mvT = setTimeout(() => { const gone = mvStack; mvStack = []; mvLast = null;
     gone.forEach(pr => pr.forEach(i => { i.style.transition = 'opacity .5s ease'; i.style.opacity = 0; setTimeout(() => i.remove(), 550); })); }, 420);
