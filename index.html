@@ -178,9 +178,10 @@ main{background:var(--paper);color:var(--accent)}
 /* contact */
 .contact{position:relative;height:100svh;min-height:620px;overflow:hidden;background:var(--paper);color:var(--accent);--c:min(20.4svh,13vw)}
 .crow{position:absolute;inset:0 var(--pad) auto;padding:clamp(20px,2.9vw,56px) 0 12px;border-bottom:1px solid var(--line)}
-.mv{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;margin:0;padding:0 calc(var(--pad) * .5);z-index:0;pointer-events:none;user-select:none;overflow:hidden;
-  font-weight:800;font-size:min(46vw,96svh);line-height:.8;letter-spacing:-.05em;color:var(--paper);opacity:0;transition:opacity .35s ease;white-space:nowrap}
-.mv.on{opacity:.2;transition:none}
+.mv{position:absolute;inset:0;z-index:0;pointer-events:none;user-select:none;overflow:hidden;color:var(--paper)}
+.mv>div{position:absolute;top:0;bottom:0;display:grid;place-items:center}
+.mv i{grid-area:1/1;font-style:normal;font-weight:800;line-height:.8;letter-spacing:-.05em;white-space:nowrap;
+  transition:transform .12s cubic-bezier(.2,.7,.3,1),opacity .5s ease;will-change:transform,opacity}
 .ghosts{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0}
 .ghosts span{grid-area:1/1;font-weight:800;font-size:20vw;line-height:1;letter-spacing:-.03em;opacity:0;transition:opacity .15s ease}
 .ghosts span.on{opacity:.1}
@@ -286,7 +287,7 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
     </div>
   </div>
 
-  <p class="mv" id="mv" aria-hidden="true"><span></span><span></span></p>
+  <div class="mv" id="mv" aria-hidden="true"><div></div><div></div></div>
 
   <div class="stage" id="stage" tabindex="0" role="application"
        aria-label="rubik's cube. u r f b l d turn a face and x y z turn the whole cube, relative to how it faces you; shift reverses; arrow keys spin it; enter solves it and starts tic-tac-toe">
@@ -740,9 +741,33 @@ const moveName = m => {
   }
   return '';
 };
-let mvT = 0, mvLast = null;
-// the same move shows on both sides of the cube
-const flashMove = m => { if (m === mvLast) return; mvLast = m; const n = moveName(m); for (const sp of mvEl.children) sp.textContent = n; mvEl.classList.add('on'); clearTimeout(mvT); mvT = setTimeout(() => mvEl.classList.remove('on'), 380); };
+/* each move drops its name into the space either side of the cube, sized to fit; moves that come faster than the
+   fade stack up as a receding column (newest big in the middle, older ones rising, shrinking and dimming) */
+let mvT = 0, mvLast = null, mvStack = [];
+const mvCols = [...mvEl.children];
+const mvLayout = () => {
+  const h = hero.getBoundingClientRect(), st = stage.getBoundingClientRect();
+  mvCols[0].style.left = '0px'; mvCols[0].style.width = Math.max(0, st.left - h.left) + 'px';
+  mvCols[1].style.left = (st.right - h.left) + 'px'; mvCols[1].style.right = '0px';
+  return {w: Math.max(40, Math.min(st.left - h.left, h.right - st.right)), h: h.height};
+};
+const flashMove = m => {
+  if (m === mvLast) return; mvLast = m;
+  const n = moveName(m); if (!n) return;
+  const box = mvLayout(), size = Math.min(box.h * .8, box.w * .9 / (n.length * .62));
+  const pair = mvCols.map(col => { const i = document.createElement('i'); i.textContent = n; i.style.fontSize = size + 'px'; i.style.opacity = .24; col.appendChild(i); return i; });
+  pair.cap = size * .74; mvStack.unshift(pair);
+  mvStack.splice(6).forEach(pr => pr.forEach(i => i.remove()));
+  // newest at the bottom, older ones shrink upward; the column stays centred and scales down to fit the hero
+  const sc = mvStack.map((_, k) => .62 ** k), hs = mvStack.map((pr, k) => pr.cap * sc[k]), gap = pair.cap * .14;
+  const tot = hs.reduce((x, v) => x + v, 0) + gap * (hs.length - 1), fit = Math.min(1, box.h * .84 / tot);
+  let y = (box.h + tot * fit) / 2;
+  mvStack.forEach((pr, k) => { const c = y - hs[k] * fit / 2; y -= (hs[k] + gap) * fit;
+    pr.forEach(i => { i.style.transform = `translateY(${c - box.h / 2}px) scale(${sc[k] * fit})`; i.style.opacity = .24 * .72 ** k; }); });
+  clearTimeout(mvT);
+  mvT = setTimeout(() => { const gone = mvStack; mvStack = []; mvLast = null;
+    gone.forEach(pr => pr.forEach(i => { i.style.opacity = 0; setTimeout(() => i.remove(), 550); })); }, 420);
+};
 const stepQueue = t => {
   if (tl) {
     const k = tl.T ? Math.min(1, (t - tl.t0) / tl.T) : 1;
