@@ -39,7 +39,8 @@
 :root[data-tone=black]{--accent:#000000}   /* easier on the eyes */
 :root[data-tone=custom]{--accent:var(--custom,#0000ff)}   /* any colour on the wheel */
 :root[data-tone=custom][data-ink=dark]{--paper:#111111}   /* bright picks get dark ink so text stays readable */
-:root[data-tone=custom][data-ink=dark] .pimg{filter:brightness(0) opacity(.92)}   /* the white glass pictures turn to dark glass with the ink */
+:root[data-tone=white]{--accent:#ffffff;--paper:#111111}   /* the reverse of black: white panes, dark ink */
+:root[data-tone=white] .pimg,:root[data-tone=custom][data-ink=dark] .pimg{filter:brightness(0) opacity(.92)}   /* the white glass pictures turn to dark glass with the ink */
 .cwrap{position:relative}
 #tWheel{position:absolute;top:calc(100% + 14px);left:50%;translate:-50% 0;width:150px;height:150px;border-radius:50%;
   outline:1px solid var(--paper);outline-offset:3px;cursor:crosshair;touch-action:none;z-index:5}
@@ -269,6 +270,7 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
           <span>colour</span>
           <button type="button" id="tBlue" aria-pressed="true">blue</button>
           <button type="button" id="tBlack" aria-pressed="false">black</button>
+          <button type="button" id="tWhite" aria-pressed="false">white</button>
           <span class="cwrap"><button type="button" id="tCustom" aria-pressed="false" aria-expanded="false" aria-controls="tWheel">custom</button>
           <canvas id="tWheel" width="300" height="300" tabindex="0" role="slider" aria-label="custom colour: drag around for hue, in and out for depth; arrow keys work too" hidden></canvas></span>
         </nav>
@@ -548,7 +550,7 @@ const vCube = $('vCube'), vBoard = $('vBoard');
 const rm = matchMedia('(prefers-reduced-motion: reduce)');
 const say = t => { msg.textContent = t; };
 /* ---------- colour: blue or black, remembered; black by default in dark mode ---------- */
-const tBlue = $('tBlue'), tBlack = $('tBlack'), tCustom = $('tCustom'), wheel = $('tWheel');
+const tBlue = $('tBlue'), tBlack = $('tBlack'), tWhite = $('tWhite'), tCustom = $('tCustom'), wheel = $('tWheel');
 /* custom colour wheel: angle = hue, radius = depth (centre black, rim the pure hue). Every colour is allowed;
    when one is too bright for white text (contrast under 4.5:1) the paper/ink colour flips to near-black */
 const lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); };
@@ -600,7 +602,7 @@ const setTone = (t, save) => {
   if (save && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.startViewTransition(swap).finished.finally(done);
   else { swap(); done(); }
-  tBlue.setAttribute('aria-pressed', t === 'blue'); tBlack.setAttribute('aria-pressed', t === 'black');
+  tBlue.setAttribute('aria-pressed', t === 'blue'); tBlack.setAttribute('aria-pressed', t === 'black'); tWhite.setAttribute('aria-pressed', t === 'white');
   tCustom.setAttribute('aria-pressed', t === 'custom'); if (t !== 'custom') openWheel(false);
   if (save) try { localStorage.setItem('nottnb-tone', t); } catch {}
 };
@@ -608,6 +610,7 @@ let savedTone = null; try { savedTone = localStorage.getItem('nottnb-tone'); } c
 setTone(savedTone || (matchMedia('(prefers-color-scheme: dark)').matches || matchMedia('(prefers-contrast: more)').matches ? 'black' : 'blue'));
 tBlue.addEventListener('click', () => setTone('blue', true));
 tBlack.addEventListener('click', () => setTone('black', true));
+tWhite.addEventListener('click', () => setTone('white', true));
 tCustom.addEventListener('click', () => { const was = document.documentElement.dataset.tone === 'custom'; if (!was) setTone('custom', true); openWheel(was ? wheel.hidden : true); });
 let heroVis = true; new IntersectionObserver(([e]) => { heroVis = e.intersectionRatio > .35; }, {threshold: [0, .35, 1]}).observe(hero);
 const CUBE_MSG = matchMedia('(hover: none)').matches ? 'drag to spin, tap to play' : 'UFLBRDxyz, shift to inverse';
