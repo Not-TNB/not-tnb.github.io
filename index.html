@@ -39,6 +39,7 @@
 :root[data-tone=black]{--accent:#000000}   /* easier on the eyes */
 :root[data-tone=custom]{--accent:var(--custom,#0000ff)}   /* any colour on the wheel */
 :root[data-tone=custom][data-ink=dark]{--paper:#111111}   /* bright picks get dark ink so text stays readable */
+:root[data-tone=custom][data-ink=dark] .pimg{filter:brightness(0) opacity(.92)}   /* the white glass pictures turn to dark glass with the ink */
 .cwrap{position:relative}
 #tWheel{position:absolute;top:calc(100% + 14px);left:50%;translate:-50% 0;width:150px;height:150px;border-radius:50%;
   outline:1px solid var(--paper);outline-offset:3px;cursor:crosshair;touch-action:none;z-index:5}
