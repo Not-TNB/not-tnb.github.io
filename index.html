@@ -178,6 +178,9 @@ main{background:var(--paper);color:var(--accent)}
 /* contact */
 .contact{position:relative;height:100svh;min-height:620px;overflow:hidden;background:var(--paper);color:var(--accent);--c:min(20.4svh,13vw)}
 .crow{position:absolute;inset:0 var(--pad) auto;padding:clamp(20px,2.9vw,56px) 0 12px;border-bottom:1px solid var(--line)}
+.mv{position:absolute;inset:0;display:grid;place-items:center;margin:0;z-index:0;pointer-events:none;user-select:none;
+  font-weight:800;font-size:min(42vw,62svh);line-height:1;letter-spacing:-.04em;color:var(--paper);opacity:0;transition:opacity .35s ease}
+.mv.on{opacity:.16;transition:none}
 .ghosts{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0}
 .ghosts span{grid-area:1/1;font-weight:800;font-size:20vw;line-height:1;letter-spacing:-.03em;opacity:0;transition:opacity .15s ease}
 .ghosts span.on{opacity:.1}
@@ -282,6 +285,8 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
       </div>
     </div>
   </div>
+
+  <p class="mv" id="mv" aria-hidden="true"></p>
 
   <div class="stage" id="stage" tabindex="0" role="application"
        aria-label="rubik's cube. u r f b l d turn a face and x y z turn the whole cube, relative to how it faces you; shift reverses; arrow keys spin it; enter solves it and starts tic-tac-toe">
@@ -724,15 +729,28 @@ const playTimeline = (moves, cb) => {
   tl = {moves, t0: performance.now(), T: rm.matches ? 0 : Math.max(700, moves.length / 14 * 1000), done: 0};
   onIdle = cb;
 };
+/* each move flashes its name (R, U', F2, x...) giant and faint behind the cube */
+const mvEl = $('mv'), MOPP = {U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F'}, ROT = {R: 'x', U: 'y', F: 'z'};
+const moveName = m => {
+  for (const f of ORDER) for (const sgn of [1, -1]) if (eq(m.axis, FACES[f].map(v => v * sgn))) {
+    let q = m.q * sgn, n;
+    if (m.layer === null) { if (!ROT[f]) continue; n = ROT[f]; }
+    else n = m.layer * sgn === 1 ? f : m.layer * sgn === -1 ? (q = -q, MOPP[f]) : (f === 'R' || f === 'L' ? 'M' : f === 'U' || f === 'D' ? 'E' : 'S');
+    q = ((q % 4) + 4) % 4; return n + (q === 3 ? "'" : q === 2 ? '2' : '');
+  }
+  return '';
+};
+let mvT = 0, mvLast = null;
+const flashMove = m => { if (m === mvLast) return; mvLast = m; mvEl.textContent = moveName(m); mvEl.classList.add('on'); clearTimeout(mvT); mvT = setTimeout(() => mvEl.classList.remove('on'), 380); };
 const stepQueue = t => {
   if (tl) {
     const k = tl.T ? Math.min(1, (t - tl.t0) / tl.T) : 1;
     const s = tl.moves.length * (k < 1 ? (1 - Math.cos(Math.PI * k)) / 2 : 1);
     while (tl.done < Math.floor(s) && tl.done < tl.moves.length) { const m = tl.moves[tl.done++]; applyMove(m); history.push(m); }
-    if (tl.done < tl.moves.length) { const m = tl.moves[tl.done]; renderAll({m, a: m.q * Math.PI / 2 * (s - tl.done)}); return; }
+    if (tl.done < tl.moves.length) { const m = tl.moves[tl.done]; flashMove(m); renderAll({m, a: m.q * Math.PI / 2 * (s - tl.done)}); return; }
     tl = null; renderAll(); if (home()) history = [];
   }
-  if (!anim && queue.length) { const j = queue.shift(); anim = {m: j.m, t0: t, dur: j.dur}; }
+  if (!anim && queue.length) { const j = queue.shift(); anim = {m: j.m, t0: t, dur: j.dur}; flashMove(j.m); }
   if (!anim) { if (onIdle) { const f = onIdle; onIdle = null; f(); } return; }
   const k = anim.dur ? Math.min(1, (t - anim.t0) / anim.dur) : 1;
   if (k < 1) renderAll({m: anim.m, a: anim.m.q * Math.PI / 2 * ease(k)});
