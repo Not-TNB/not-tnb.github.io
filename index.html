@@ -731,8 +731,9 @@ const playTimeline = (moves, cb) => {
 };
 /* each move flashes its name (R, U', F2, x...) giant and faint behind the cube */
 const mvEl = $('mv'), MOPP = {U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F'}, ROT = {R: 'x', U: 'y', F: 'z'};
-const moveName = m => {
-  for (const f of ORDER) for (const sgn of [1, -1]) if (eq(m.axis, FACES[f].map(v => v * sgn))) {
+// named from the viewer's side, the same frame the keys use (viewFrame), so pressing r always shows R
+const moveName = m => { const fr = viewFrame();
+  for (const f of ORDER) for (const sgn of [1, -1]) if (eq(m.axis, fr[f].map(v => v * sgn))) {
     let q = m.q * sgn, n;
     if (m.layer === null) { if (!ROT[f]) continue; n = ROT[f]; }
     else n = m.layer * sgn === 1 ? f : m.layer * sgn === -1 ? (q = -q, MOPP[f]) : (f === 'R' || f === 'L' ? 'M' : f === 'U' || f === 'D' ? 'E' : 'S');
