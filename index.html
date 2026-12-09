@@ -4,7 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tristan nathaniel basri</title>
-<meta name="claude:search" content="First desktop draft of a single-page personal website for a maths and computer science student: a full-screen blue hero with a giant white wordmark and a 3D rubik's cube that solves itself and flattens into an unbeatable tic-tac-toe board, then two-pane sections (blue picture pane on the left, white text on the right) for about, education, experience, projects, skills, hobbies and awards, a contact grid and a full-screen footer. Swiss, geometric, all lowercase, with a blue or black colour toggle.">
+<meta name="description" content="tristan nathaniel basri: maths &amp; computer science at imperial college london. compilers, computation, algebra &amp; topology.">
+<meta name="theme-color" content="#0000ff">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://not-tnb.github.io/">
+<meta property="og:site_name" content="not_tnb">
+<meta property="og:title" content="tristan nathaniel basri">
+<meta property="og:description" content="maths &amp; computer science @ imperial college london, into compilers, computation, abstract algebra &amp; topology. incoming ai engineer intern @ millennium.">
+<meta property="og:image" content="https://not-tnb.github.io/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="the nottnb wordmark over a rubik’s cube on blue">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
@@ -145,6 +156,7 @@ main{background:var(--paper);color:var(--accent)}
 .w .more{margin-top:10px}
 /* about */
 .abody{display:flex;flex-direction:column;gap:clamp(32px,5vh,64px);padding-top:clamp(20px,2.9vw,56px)}
+.ethos{margin:0;max-width:34em;line-height:1.55;font-size:clamp(15px,1vw,18px)}
 .statement{margin:6vh 0 0;font-weight:500;font-size:clamp(26px,2.25vw,44px);line-height:1.18;letter-spacing:-.015em;max-width:22em}
 .facts{margin:0;border-top:1px solid var(--accent)}
 .facts div{display:grid;grid-template-columns:1fr 3.4fr;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -170,6 +182,18 @@ main{background:var(--paper);color:var(--accent)}
 .cc:hover svg,.cc:focus-visible svg{opacity:1}
 .cc:focus-visible{outline:2px solid var(--accent);outline-offset:-1px;box-shadow:inset 0 0 0 4px var(--paper)}
 .cc.todo{cursor:help}
+/* discord: a cell like the others, plus a small profile card beside it */
+button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
+.cc svg [stroke]{stroke:currentColor}
+.cc .dcard{position:absolute;left:calc(100% + 14px);top:0;width:250px;display:grid;grid-template-columns:56px 1fr;column-gap:12px;align-items:center;
+  padding:14px;background:var(--paper);color:var(--accent);outline:2px solid var(--accent);outline-offset:-1px;
+  opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .15s,transform .15s;z-index:3;white-space:normal}
+.dcard img{grid-row:1/3;width:56px;height:56px;border-radius:50%;outline:2px solid var(--accent);outline-offset:-1px;background:#fff}
+.dcard b{font-weight:600;font-size:16px;align-self:end}
+.dcard em{font-style:normal;font-size:12px;opacity:.7;align-self:start}
+.dcard q{grid-column:1/-1;margin-top:12px;font-size:14px;quotes:none}
+.dcard .hint{grid-column:1/-1;margin-top:8px;font-style:normal;font-size:11px;opacity:.55}
+.dc:hover .dcard,.dc:focus-visible .dcard,.dc:focus .dcard{opacity:1;transform:none}
 .cme{position:absolute;left:var(--pad);bottom:calc(var(--pad) * .9);margin:0;z-index:2;pointer-events:none;font-weight:500;line-height:.74;white-space:nowrap;letter-spacing:-.03em;font-size:16vw}
 /* footer: exactly one screen */
 .foot{position:relative;height:100vh;min-height:520px;overflow:hidden;background:var(--accent);color:var(--paper);transition:background .3s}
@@ -199,6 +223,8 @@ main{background:var(--paper);color:var(--accent)}
   .cc small{font-size:10px}
   .ghosts span{font-size:28vw}
   .frow{flex-direction:column;gap:8px}
+  .cc .dcard{left:50%;top:calc(100% + 10px);width:min(250px,80vw);transform:translate(-50%,6px)}
+  .dc:hover .dcard,.dc:focus-visible .dcard,.dc:focus .dcard{transform:translate(-50%,0)}
 }
 @media (hover:none){
   .cc svg{opacity:1;top:36%;width:30%}   /* no hover on touch: show the icons outright */
@@ -254,6 +280,7 @@ main{background:var(--paper);color:var(--accent)}
   <div class="body abody">
     <p class="small">london, uk</p>
     <p class="statement rv">maths &amp; computer science @ imperial college london, into compilers, computation, abstract algebra &amp; topology. incoming ai engineer intern @ millennium.</p>
+    <p class="ethos rv">i enjoy problems in optimisation and analysis where correctness is formally defined and performance is something you can measure and improve, and niche domains with unusual modes of computation: problems i wouldn’t otherwise meet in standard coursework.</p>
     <dl class="facts rv">
       <div><dt>name</dt><dd>tristan nathaniel basri</dd></div>
       <div><dt>studying</dt><dd>maths &amp; computer science, year 2 — imperial college london</dd></div>
@@ -314,7 +341,7 @@ main{background:var(--paper);color:var(--accent)}
       <article class="r rv">
         <p class="meta">july 2026 — now</p>
         <div><h3>marketing &amp; publicity officer</h3><p class="org">imperial college mathematics society (joint role) — 1,700+ members</p>
-        <ul><li>designing sponsor campaigns, event identities and email newsletters, and liaising with corporate partners as the society grew to 13+ sponsors</li><li>event identities for the integration bees, the mathematical modelling lecture series, icmc and christmas dinner: posters, carousels and generative graphics</li><li>built the “what’s on” email digest: template, generative headers and icons, outlook/dark-mode/mobile fixes, plus a web app for composing issues</li><li>leading a full redesign of the society’s website: ui/ux mockups complete, django/postgresql backend in progress</li></ul></div>
+        <ul><li>designing sponsor campaigns, event identities and email newsletters, and liaising with corporate partners as the society grew to 13+ sponsors</li><li>event identities for the integration bees, the mathematical modelling lecture series and icmc: posters, carousels and generative graphics</li><li>built the “what’s on” email digest: template, generative headers and icons, outlook/dark-mode/mobile fixes, plus a web app for composing issues</li><li>leading a full redesign of the society’s website: ui/ux mockups complete, django/postgresql backend in progress</li></ul></div>
       </article>
       <article class="r rv">
         <p class="meta">june — sept 2026</p>
@@ -324,7 +351,7 @@ main{background:var(--paper);color:var(--accent)}
       <article class="r rv">
         <p class="meta">may 2026</p>
         <div><h3>participant</h3><p class="org">optiver–imperial trading academy</p>
-        <ul><li>selected (one of 150) for an 8-session programme on market making, microstructure, options theory and quantitative strategies</li><li>built a multi-asset python trading bot on optibook in a team of 3: dual-listing arbitrage, futures basis trading and etf strategies with real-time ioc hedging</li></ul></div>
+        <ul><li>selected (one of 150) for an 8-session programme on market making, microstructure, options theory (greeks, black–scholes, implied volatility) and quantitative strategies</li><li>built a multi-asset python trading bot on optibook in a team of 3: dual-listing arbitrage, futures basis trading and etf strategies with real-time ioc hedging and position management</li></ul></div>
       </article>
     </div>
   </div>
@@ -343,7 +370,7 @@ main{background:var(--paper);color:var(--accent)}
         <p class="meta"><span>c</span><br><span>three.js</span></p>
         <div><h3>cubit + cubyte: computing with a twist</h3><p class="org">best overall project — 1st of 66 groups</p>
         <ul><li>a c compiler for a language with rubik’s cube subgroups as registers, using graph-colouring register allocation and ida* search to resolve register moves at compile time</li><li>a browser-based emulator in three.js</li><li>presented the group theory and compile-time search at the first imperial mathematics colloquium</li></ul>
-        <p class="links"><a class="todo" title="link still needed">web visualiser →</a><a href="https://github.com/Not-TNB">github →</a></p></div>
+        <p class="links"><a href="https://cubyte-visualiser.onrender.com/">web visualiser →</a><a href="https://github.com/Not-TNB">github →</a></p></div>
       </article>
       <article class="r rv">
         <p class="meta">c</p>
@@ -360,14 +387,13 @@ main{background:var(--paper);color:var(--accent)}
       <article class="r rv">
         <p class="meta"><span>rust</span><br><span>haskell</span></p>
         <div><h3>gridscript + fishcode</h3><p class="org">language compiler &amp; interpreter pipelines</p>
-        <ul><li>gridscript: a complete interpreter in rust for a language with 2d program and data models</li><li>fishcode: an esoteric language compiler in haskell</li></ul>
+        <ul><li>gridscript: a complete interpreter in rust for a language with 2d program and data models, resolving contradictions in the language specification along the way</li><li>fishcode: an esoteric language compiler in haskell</li></ul>
         <p class="links"><a href="https://github.com/Not-TNB">github →</a></p></div>
       </article>
       <article class="r rv">
         <p class="meta">python</p>
         <div><h3>real order differential operators</h3><p class="org">mathematics research essay</p>
-        <ul><li>derived the Riemann–Liouville, Grünwald–Letnikov and Caputo operators, analysing locality, behaviour on initial conditions and computational cost via Laplace transforms and numerical analysis</li></ul>
-        <p class="links"><a class="todo" title="link still needed">python visualiser →</a><a class="todo" title="link still needed">essay →</a></p></div>
+        <ul><li>derived the Riemann–Liouville, Grünwald–Letnikov and Caputo operators, analysing locality, behaviour on initial conditions and computational cost via Laplace transforms and numerical analysis in python (numpy, matplotlib)</li></ul></div>
       </article>
     </div>
   </div>
@@ -420,13 +446,13 @@ main{background:var(--paper);color:var(--accent)}
     <div class="rows">
       <article class="r rv">
         <p class="meta">project</p>
-        <div><h3>best overall project</h3><p class="org">cubit + cubyte — 1st of 66 groups</p>
+        <div><h3>best overall project</h3><p class="org">cubit + cubyte — 1st of 66 groups, ranked first for novelty and technical depth</p>
         <ul><li>a c compiler and browser emulator for computing with rubik’s cube subgroups (see projects)</li></ul></div>
       </article>
       <article class="r rv">
         <p class="meta">competition</p>
         <div><h3>finalist, 1st cambridge battlecode</h3><p class="org">top 16 of 250</p>
-        <ul><li>autonomous bot strategies in python for a turn-based strategy game, on a continuously-ranked live ladder</li></ul></div>
+        <ul><li>autonomous bot strategies in python for a turn-based strategy game, on a continuously-ranked live ladder across weekly tournaments</li></ul></div>
       </article>
       <article class="r rv">
         <p class="meta">mathematics</p>
@@ -444,9 +470,21 @@ main{background:var(--paper);color:var(--accent)}
 
 <section class="contact" id="contact" aria-labelledby="contact-h">
   <div class="crow"><span>07 — contact</span></div>
-  <div class="ghosts" aria-hidden="true"><span data-k="email">email</span><span data-k="github">github</span><span data-k="linkedin">linkedin</span></div>
+  <div class="ghosts" aria-hidden="true"><span data-k="email">email</span><span data-k="github">github</span><span data-k="linkedin">linkedin</span><span data-k="discord">discord</span></div>
   <div class="cgrid"><!-- icons: phosphor icons (regular), mit licence, phosphoricons.com -->
-    <i></i><i></i><i></i>
+    <i></i>
+    <button class="cc dc" type="button" data-k="discord" aria-label="discord: not_tnb. click to copy the username" aria-describedby="dcard">
+      <svg aria-hidden="true" viewBox="0 0 256 256"><circle cx="92" cy="140" r="12"/><circle cx="164" cy="140" r="12"/><path d="M153.44,73.69l5-19.63a8.1,8.1,0,0,1,9.21-6L203.69,54A8.08,8.08,0,0,1,210.23,60l29.53,116.37a8,8,0,0,1-4.55,9.24l-67,29.7a8.15,8.15,0,0,1-11-4.56L147,183.06" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><path d="M102.56,73.69l-5-19.63a8.1,8.1,0,0,0-9.21-6L52.31,54A8.08,8.08,0,0,0,45.77,60L16.24,176.35a8,8,0,0,0,4.55,9.24l67,29.7a8.15,8.15,0,0,0,11-4.56L109,183.06" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><path d="M80,78.31A178.94,178.94,0,0,1,128,72a178.94,178.94,0,0,1,48,6.31" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><path d="M176,177.69A178.94,178.94,0,0,1,128,184a178.94,178.94,0,0,1-48-6.31" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/></svg>
+      <span>discord</span><small>not_tnb</small>
+      <span class="dcard" id="dcard" role="tooltip">
+        <img src="img/discord-avatar.webp" alt="" width="56" height="56">
+        <b>Not_TNB</b>
+        <em>not_tnb · penikmat / ikan</em>
+        <q>perhaps a little jobful</q>
+        <i class="hint">click to copy username</i>
+      </span>
+    </button>
+    <i></i>
     <a class="cc" data-k="email" href="mailto:tristan.basri25@imperial.ac.uk" aria-label="email tristan.basri25@imperial.ac.uk">
       <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"/></svg>
       <span>email →</span><small>tristan.basri25@imperial.ac.uk</small></a>
@@ -939,6 +977,13 @@ all('.cc').forEach(c => {
   c.addEventListener('pointerenter', on(true)); c.addEventListener('pointerleave', on(false));
   c.addEventListener('focus', on(true)); c.addEventListener('blur', on(false));
 });
+/* discord has no public profile link without a user id, so the cell copies the username */
+all('.dc').forEach(b => b.addEventListener('click', async () => {
+  const hint = b.querySelector('.hint'), small = b.querySelector('small');
+  try { await navigator.clipboard.writeText('not_tnb'); small.textContent = hint.textContent = 'copied ✓'; }
+  catch { small.textContent = 'not_tnb'; hint.textContent = 'username: not_tnb'; }
+  clearTimeout(b._t); b._t = setTimeout(() => { small.textContent = 'not_tnb'; hint.textContent = 'click to copy username'; }, 1600);
+}));
 
 /* when scrolling stops with the screen straddling two sections, glide to the nearer edge
    (biased toward the scroll direction); inside a long section, never move */
