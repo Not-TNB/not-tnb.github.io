@@ -652,6 +652,18 @@ const sfxMark = p => {   // placing a mark: a rounder, lower wooden tock; o answ
   const g = actx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.28, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .12);
   o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .13);
 };
+const tone = (f0, f1, t0, dur, vol, type = 'sine') => {   // one enveloped note, gliding f0 -> f1
+  const t = actx.currentTime + t0, o = actx.createOscillator(), g = actx.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .8);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+};
+const sfxLand = () => { if (!live()) return; tone(150, 70, 0, .22, .45); tone(420, 300, 0, .05, .08, 'triangle'); };   // the board settles: a low, soft thunk
+const sfxLift = () => { if (!live()) return; tone(260, 520, 0, .14, .12, 'triangle'); };   // back to the cube: a quick, quiet rise
+const sfxEnd = w => {   // game over: a gentle two-note chime, never a sad one
+  if (!live()) return; const [a, b2] = w.p === 'x' ? [523, 784] : w.p === 'o' ? [440, 659] : [587, 587];
+  tone(a, a, 0, .35, .12); tone(b2, b2, .12, .5, .12);
+};
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { if (sfxOn) ac(); }, {capture: true, passive: true}));
 let hovEl = null;
 addEventListener('pointerover', e => {
@@ -903,7 +915,7 @@ const draw = (i, p) => {
 const playable = () => mode === 'board' && F > .98;
 const sync = () => cells.forEach((c, i) => c.disabled = !playable() || !!b[i] || busy || over);
 const finish = w => {
-  over = true; sync();
+  over = true; sync(); sfxEnd(w);
   w.line.forEach(i => cells[i].classList.add('win'));
   say(w.p ? `${w.p} wins. new game in a moment.` : 'draw. new game in a moment.');
   setTimeout(reset, 1500);
@@ -1037,7 +1049,7 @@ const setMode = (m, viaKey) => {
   if (m === mode || (m === 'board' && mode === 'solving')) return;
   if (m === 'cube') {
     solveToken++; queue = []; onIdle = null; if (tl) { tl = null; renderAll(); }
-    mode = 'cube'; hero.classList.remove('flat');
+    sfxLift(); mode = 'cube'; hero.classList.remove('flat');
     vCube.setAttribute('aria-pressed', true); vBoard.setAttribute('aria-pressed', false);
     stage.tabIndex = 0; setRoving(); sync(); say(CUBE_MSG);
     return;
@@ -1113,7 +1125,7 @@ const tick = t => {
   if (F !== lastF) {
     hero.style.setProperty('--f', F.toFixed(4)); if (!anim && !tl) renderAll();
     if (F === 1) pieces.forEach(c => { if (c.st.length === 1 && !isId(c.R)) { c.R = ID(); renderPiece(c, unit()); } });   // unspin centres while hidden
-    if ((F === 1) !== (lastF === 1)) { hero.classList.toggle('done', F === 1); sync(); setRoving(); if (F === 1 && viaKeyFocus) { viaKeyFocus = false; cells[focusIdx].focus(); } }
+    if ((F === 1) !== (lastF === 1)) { if (F === 1 && lastF !== -1) sfxLand(); hero.classList.toggle('done', F === 1); sync(); setRoving(); if (F === 1 && viaKeyFocus) { viaKeyFocus = false; cells[focusIdx].focus(); } }
     lastF = F;
   }
   requestAnimationFrame(tick);
