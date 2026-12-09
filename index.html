@@ -651,7 +651,7 @@ let hovEl = null;
 addEventListener('pointerover', e => {
   if (e.pointerType !== 'mouse') return;
   const el = e.target.closest && e.target.closest('a,button,[role=slider]');
-  if (el && el !== hovEl) sfxTick(); hovEl = el;
+  if (el && el !== hovEl && !el.closest('#stage')) sfxTick(); hovEl = el;   // the board's cells stay silent: sweeping across them was too much
 });
 const sOn = $('sOn'), sOff = $('sOff');
 const setSound = (v, save) => { sfxOn = v; sOn.setAttribute('aria-pressed', v); sOff.setAttribute('aria-pressed', !v);
