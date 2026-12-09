@@ -282,6 +282,11 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
           <button type="button" id="vCube" aria-pressed="true">cube</button>
           <button type="button" id="vBoard" aria-pressed="false">board</button>
         </nav>
+        <nav class="view" aria-label="sound">
+          <span>sound</span>
+          <button type="button" id="sOn" aria-pressed="true">on</button>
+          <button type="button" id="sOff" aria-pressed="false">off</button>
+        </nav>
       </div>
     </div>
   </div>
@@ -618,6 +623,42 @@ tBlue.addEventListener('click', () => setTone('blue', true));
 tBlack.addEventListener('click', () => setTone('black', true));
 tWhite.addEventListener('click', () => setTone('white', true));
 tCustom.addEventListener('click', () => { const was = document.documentElement.dataset.tone === 'custom'; if (!was) setTone('custom', true); openWheel(was ? wheel.hidden : true); });
+/* ---------- sound: synthesised in the browser, no files ---------- */
+let sfxOn = true; try { sfxOn = localStorage.getItem('nottnb-sound') !== 'off'; } catch {}
+let actx = null, noiseBuf = null, lastTurn = 0;
+const ac = () => {   // browsers only allow audio after a click or key press, so this is first called from one
+  if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; actx = new C();
+    const n = Math.round(actx.sampleRate * .05); noiseBuf = actx.createBuffer(1, n, actx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; }
+  if (actx.state === 'suspended') actx.resume(); return actx;
+};
+const live = () => sfxOn && actx && actx.state !== 'closed';   // a just-resumed context plays what was scheduled meanwhile
+const sfxTurn = () => {   // a short plastic click: filtered noise, slightly varied so fast solves don't sound mechanical
+  if (!live()) return; const now = performance.now(); if (now - lastTurn < 25) return; lastTurn = now; const t = actx.currentTime;
+  const src = actx.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = .9 + Math.random() * .25;
+  const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2000 + Math.random() * 700; bp.Q.value = 1.3;
+  const g = actx.createGain(); g.gain.setValueAtTime(.4, t); g.gain.exponentialRampToValueAtTime(.001, t + .05);
+  src.connect(bp).connect(g).connect(actx.destination); src.start(t); src.stop(t + .06);
+};
+const sfxTick = () => {   // hover: a soft, high blip, quieter than a turn
+  if (!live()) return; const t = actx.currentTime;
+  const o = actx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(1900, t); o.frequency.exponentialRampToValueAtTime(1300, t + .03);
+  const g = actx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + .04);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .05);
+};
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { if (sfxOn) ac(); }, {capture: true, passive: true}));
+let hovEl = null;
+addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest && e.target.closest('a,button,[role=slider]');
+  if (el && el !== hovEl) sfxTick(); hovEl = el;
+});
+const sOn = $('sOn'), sOff = $('sOff');
+const setSound = (v, save) => { sfxOn = v; sOn.setAttribute('aria-pressed', v); sOff.setAttribute('aria-pressed', !v);
+  if (save) try { localStorage.setItem('nottnb-sound', v ? 'on' : 'off'); } catch {} };
+setSound(sfxOn);
+sOn.addEventListener('click', () => { setSound(true, true); ac(); setTimeout(sfxTick, 30); });
+sOff.addEventListener('click', () => setSound(false, true));
 let heroVis = true; new IntersectionObserver(([e]) => { heroVis = e.intersectionRatio > .35; }, {threshold: [0, .35, 1]}).observe(hero);
 const CUBE_MSG = matchMedia('(hover: none)').matches ? 'drag to spin, tap to play' : 'UFLBRDxyz, shift to inverse';
 msg.textContent = CUBE_MSG;
@@ -759,7 +800,7 @@ const mvLayout = () => {
   return {row: false};
 };
 const flashMove = m => {
-  if (m === mvLast) return; mvLast = m;
+  if (m === mvLast) return; mvLast = m; sfxTurn();
   const n = moveName(m); if (!n) return;
   const box = mvLayout(), size = box.row ? 18 : 26, line = size * 1.25;
   // one copy flows each way from the centre: left/right on phones, up/down in each side column on desktop
