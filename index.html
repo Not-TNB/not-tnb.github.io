@@ -750,6 +750,20 @@ const startSolver = () => {
   } catch { worker = 'failed'; }
 };
 const SOLVED = [...ORDER].map(f => f.repeat(9)).join('');
+
+/* every visit starts from a fresh random scramble (Tristan: the solve is the show, and a scrambled cube is a
+   bauhaus collage); the solver warms up straight away so switching to the board can play the solve at once */
+{
+  const OPP = {U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F'}, mods = ['', "'", '2'], seq = [];
+  let a = '', b = '';
+  while (seq.length < 22) {
+    const f = 'URFDLB'[Math.random() * 6 | 0];
+    if (f === a || (f === OPP[a] && b === f)) continue;   // no repeats, no X X' X patterns across opposite faces
+    seq.push(f + mods[Math.random() * 3 | 0]); b = a; a = f;
+  }
+  for (const m of parse(seq.join(' '))) { applyMove(m); history.push(m); }
+  renderAll(); startSolver();
+}
 const getSolution = cb => {
   if (facelets() === SOLVED) return cb('');   // only whole-cube turns away from home
   if (worker === 'failed') return cb(null);
