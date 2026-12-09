@@ -27,6 +27,7 @@
 }
 :root[data-tone=black]{--accent:#000000}   /* easier on the eyes */
 .retone *,.retone *::before,.retone *::after{transition:none!important}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
 html{transition:background .3s}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--accent);color:var(--paper)}
@@ -476,9 +477,12 @@ const say = t => { msg.textContent = t; };
 /* ---------- colour: blue or black, remembered; black by default in dark mode ---------- */
 const tBlue = $('tBlue'), tBlack = $('tBlack');
 const setTone = (t, save) => {
-  const de = document.documentElement;   // switch every colour in the same frame: pause transitions (board cells fade theirs) for the swap
-  de.classList.add('retone'); de.dataset.tone = t; void de.offsetWidth;
-  requestAnimationFrame(() => requestAnimationFrame(() => de.classList.remove('retone')));
+  const de = document.documentElement;   // one cross-fade for the whole page: swap every colour in a single frame (board cells' own fades paused), animated by a view transition where supported
+  const swap = () => { de.classList.add('retone'); de.dataset.tone = t; void de.offsetWidth; };
+  const done = () => requestAnimationFrame(() => requestAnimationFrame(() => de.classList.remove('retone')));
+  if (save && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    document.startViewTransition(swap).finished.finally(done);
+  else { swap(); done(); }
   tBlue.setAttribute('aria-pressed', t === 'blue'); tBlack.setAttribute('aria-pressed', t === 'black');
   if (save) try { localStorage.setItem('nottnb-tone', t); } catch {}
 };
