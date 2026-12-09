@@ -185,7 +185,7 @@ main{background:var(--paper);color:var(--accent)}
 /* discord: a cell like the others, plus a small profile card beside it */
 button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
 .cc svg [stroke]{stroke:currentColor}
-.cc .dcard{position:absolute;left:calc(100% + 14px);top:0;width:250px;display:grid;grid-template-columns:56px 1fr;column-gap:12px;align-items:center;
+.cc .dcard{position:absolute;left:50%;bottom:calc(100% + 14px);translate:-50% 0;width:250px;display:grid;grid-template-columns:56px 1fr;column-gap:12px;align-items:center;
   padding:14px;background:var(--paper);color:var(--accent);outline:2px solid var(--accent);outline-offset:-1px;
   opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .15s,transform .15s;z-index:3;white-space:normal}
 .dcard img{grid-row:1/3;width:56px;height:56px;border-radius:50%;outline:2px solid var(--accent);outline-offset:-1px;background:#fff}
@@ -195,6 +195,9 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
 .dcard .hint{grid-column:1/-1;margin-top:8px;font-style:normal;font-size:11px;opacity:.55}
 .dc:hover .dcard,.dc:focus-visible .dcard,.dc:focus .dcard,.lc:hover .dcard,.lc:focus-visible .dcard{opacity:1;transform:none}
 .lcard{width:310px;padding-top:0}
+.cc.lc .dcard{bottom:auto;top:calc(100% + 14px);transform:translateY(-6px)}
+.cc.lc:hover .dcard,.cc.lc:focus-visible .dcard{transform:none}
+.cgrid:has(.lc:hover,.lc:focus-visible){z-index:4}
 .lcard .banner{grid-column:1/-1;grid-row:auto;width:calc(100% + 28px);height:auto;aspect-ratio:600/140;margin:0 -14px 12px;border-radius:0;outline:0;object-fit:cover}
 .lcard img:not(.banner){grid-row:auto/span 2;background:#111}
 .lcard b{grid-column:2}
@@ -228,10 +231,9 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
   .cc small{font-size:10px}
   .ghosts span{font-size:28vw}
   .frow{flex-direction:column;gap:8px}
-  .cc .dcard{left:50%;top:calc(100% + 10px);width:min(250px,80vw);transform:translate(-50%,6px)}
-  .dc:hover .dcard,.dc:focus-visible .dcard,.dc:focus .dcard{transform:translate(-50%,0)}
-  .cc.lc .dcard{left:auto;right:0;transform:translateY(6px)}
-  .lc:hover .dcard,.lc:focus-visible .dcard{transform:none}
+}
+@media (max-width:760px),(pointer:coarse){
+  .cc .dcard{display:none}
 }
 @media (hover:none){
   .cc svg{opacity:1;top:36%;width:30%}   /* no hover on touch: show the icons outright */
@@ -302,7 +304,7 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
 <section class="sec" id="education" aria-labelledby="education-h">
   <div class="pane">
     <span class="tag">01 / 07&nbsp;&nbsp; education</span>
-    <img class="pimg" src="img/education.webp" alt="" style="--x:-257;--y:29;--w:1021;--ph:1177">
+    <img class="pimg" src="img/education.webp" alt="" style="--x:-257;--y:140;--w:1021;--ph:1177">
   </div>
   <div class="body">
     <p class="num">01</p>
@@ -427,7 +429,7 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
 <section class="sec" id="hobbies" aria-labelledby="hobbies-h">
   <div class="pane">
     <span class="tag">05 / 07&nbsp;&nbsp; hobbies</span>
-    <img class="pimg" src="img/hobbies.webp" alt="" style="--x:12;--y:80;--w:927;--ph:1273">
+    <img class="pimg" src="img/hobbies.webp" alt="" style="--x:12;--y:170;--w:927;--ph:1273">
   </div>
   <div class="body">
     <p class="num">05</p>
@@ -445,7 +447,7 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
 <section class="sec" id="awards" aria-labelledby="awards-h">
   <div class="pane">
     <span class="tag">06 / 07&nbsp;&nbsp; awards</span>
-    <img class="pimg" src="img/awards.webp" alt="" style="--x:-99;--y:81;--w:1005;--ph:1019">
+    <img class="pimg" src="img/awards.webp" alt="" style="--x:-99;--y:175;--w:1005;--ph:1019">
   </div>
   <div class="body">
     <p class="num">06</p>
