@@ -178,9 +178,8 @@ main{background:var(--paper);color:var(--accent)}
 /* contact */
 .contact{position:relative;height:100svh;min-height:620px;overflow:hidden;background:var(--paper);color:var(--accent);--c:min(20.4svh,13vw)}
 .crow{position:absolute;inset:0 var(--pad) auto;padding:clamp(20px,2.9vw,56px) 0 12px;border-bottom:1px solid var(--line)}
-.mv{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;margin:0;padding:0 calc(var(--pad) * .5);z-index:0;pointer-events:none;user-select:none;overflow:hidden;
+.mv{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;margin:0;padding:0 calc(var(--pad) * .5);z-index:0;pointer-events:none;user-select:none;overflow:hidden;
   font-weight:800;font-size:min(46vw,96svh);line-height:.8;letter-spacing:-.05em;color:var(--paper);opacity:0;transition:opacity .35s ease;white-space:nowrap}
-.mv.r{justify-content:flex-end}
 .mv.on{opacity:.2;transition:none}
 .ghosts{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0}
 .ghosts span{grid-area:1/1;font-weight:800;font-size:20vw;line-height:1;letter-spacing:-.03em;opacity:0;transition:opacity .15s ease}
@@ -287,7 +286,7 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
     </div>
   </div>
 
-  <p class="mv" id="mv" aria-hidden="true"></p>
+  <p class="mv" id="mv" aria-hidden="true"><span></span><span></span></p>
 
   <div class="stage" id="stage" tabindex="0" role="application"
        aria-label="rubik's cube. u r f b l d turn a face and x y z turn the whole cube, relative to how it faces you; shift reverses; arrow keys spin it; enter solves it and starts tic-tac-toe">
@@ -742,8 +741,8 @@ const moveName = m => {
   return '';
 };
 let mvT = 0, mvLast = null;
-let mvSide = false;   // successive moves land on alternate sides of the cube
-const flashMove = m => { if (m === mvLast) return; mvLast = m; mvEl.textContent = moveName(m); mvSide = !mvSide; mvEl.classList.toggle('r', mvSide); mvEl.classList.add('on'); clearTimeout(mvT); mvT = setTimeout(() => mvEl.classList.remove('on'), 380); };
+// the same move shows on both sides of the cube
+const flashMove = m => { if (m === mvLast) return; mvLast = m; const n = moveName(m); for (const sp of mvEl.children) sp.textContent = n; mvEl.classList.add('on'); clearTimeout(mvT); mvT = setTimeout(() => mvEl.classList.remove('on'), 380); };
 const stepQueue = t => {
   if (tl) {
     const k = tl.T ? Math.min(1, (t - tl.t0) / tl.T) : 1;
