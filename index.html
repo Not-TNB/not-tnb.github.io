@@ -749,10 +749,10 @@ const mvNarrow = matchMedia('(max-width:760px)');
 const mvLayout = () => {
   const h = hero.getBoundingClientRect(), st = stage.getBoundingClientRect();
   if (mvNarrow.matches) { // phones: one row under the cube, second copy hidden
-    Object.assign(mvCols[0].style, {left: '0px', right: '0px', width: '', bottom: '', top: (st.bottom - h.top + 72) + 'px', height: '32px'});
-    mvCols[1].style.display = 'none'; return {row: true};
+    mvCols.forEach(c => Object.assign(c.style, {left: '0px', right: '0px', width: '', bottom: '', top: (st.bottom - h.top + 72) + 'px', height: '32px'}));
+    return {row: true};
   }
-  mvCols[1].style.display = ''; Object.assign(mvCols[0].style, {right: '', top: '', height: '', bottom: ''});
+  mvCols.forEach(c => Object.assign(c.style, {right: '', top: '', height: '', bottom: ''}));
   mvCols[0].style.left = '0px'; mvCols[0].style.width = Math.max(0, st.left - h.left) + 'px';
   mvCols[1].style.left = (st.right - h.left) + 'px'; mvCols[1].style.right = '0px';
   return {row: false};
@@ -765,7 +765,7 @@ const flashMove = m => {
   mvStack.unshift(pair);
   mvStack.splice(8).forEach(pr => pr.forEach(i => i.remove()));
   // small move log: newest on the centre line, older ones step upward and dim
-  mvStack.forEach((pr, k) => pr.forEach(i => { i.style.transform = box.row ? `translateX(${((mvStack.length - 1) / 2 - k) * size * 2.2}px)` : `translateY(${-k * line}px)`; i.style.opacity = .9 * .7 ** k; }));
+  mvStack.forEach((pr, k) => pr.forEach((i, side) => { i.style.transform = box.row ? `translateX(${(side ? k : -k) * size * 2.2}px)` : `translateY(${-k * line}px)`; i.style.opacity = box.row && side && !k ? 0 : .9 * .7 ** k; }));
   clearTimeout(mvT);
   mvT = setTimeout(() => { const gone = mvStack; mvStack = []; mvLast = null;
     gone.forEach(pr => pr.forEach(i => { i.style.opacity = 0; setTimeout(() => i.remove(), 550); })); }, 420);
