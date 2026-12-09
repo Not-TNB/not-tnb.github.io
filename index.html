@@ -180,7 +180,7 @@ main{background:var(--paper);color:var(--accent)}
 .crow{position:absolute;inset:0 var(--pad) auto;padding:clamp(20px,2.9vw,56px) 0 12px;border-bottom:1px solid var(--line)}
 .mv{position:absolute;inset:0;z-index:0;pointer-events:none;user-select:none;overflow:hidden;color:var(--paper)}
 .mv>div{position:absolute;top:0;bottom:0;display:grid;place-items:center}
-.mv i{grid-area:1/1;font-style:normal;font-weight:800;line-height:.8;letter-spacing:-.05em;white-space:nowrap;
+.mv i{grid-area:1/1;font-style:normal;font-weight:500;line-height:1;white-space:nowrap;
   transition:transform .12s cubic-bezier(.2,.7,.3,1),opacity .5s ease;will-change:transform,opacity}
 .ghosts{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0}
 .ghosts span{grid-area:1/1;font-weight:800;font-size:20vw;line-height:1;letter-spacing:-.03em;opacity:0;transition:opacity .15s ease}
@@ -754,16 +754,12 @@ const mvLayout = () => {
 const flashMove = m => {
   if (m === mvLast) return; mvLast = m;
   const n = moveName(m); if (!n) return;
-  const box = mvLayout(), size = Math.min(box.h * .8, box.w * .9 / (n.length * .62));
-  const pair = mvCols.map(col => { const i = document.createElement('i'); i.textContent = n; i.style.fontSize = size + 'px'; i.style.opacity = .24; col.appendChild(i); return i; });
-  pair.cap = size * .74; mvStack.unshift(pair);
-  mvStack.splice(6).forEach(pr => pr.forEach(i => i.remove()));
-  // newest at the bottom, older ones shrink upward; the column stays centred and scales down to fit the hero
-  const sc = mvStack.map((_, k) => .62 ** k), hs = mvStack.map((pr, k) => pr.cap * sc[k]), gap = pair.cap * .14;
-  const tot = hs.reduce((x, v) => x + v, 0) + gap * (hs.length - 1), fit = Math.min(1, box.h * .84 / tot);
-  let y = (box.h + tot * fit) / 2;
-  mvStack.forEach((pr, k) => { const c = y - hs[k] * fit / 2; y -= (hs[k] + gap) * fit;
-    pr.forEach(i => { i.style.transform = `translateY(${c - box.h / 2}px) scale(${sc[k] * fit})`; i.style.opacity = .24 * .72 ** k; }); });
+  const box = mvLayout(), size = 26, line = size * 1.25;
+  const pair = mvCols.map(col => { const i = document.createElement('i'); i.textContent = n; i.style.fontSize = size + 'px'; col.appendChild(i); return i; });
+  mvStack.unshift(pair);
+  mvStack.splice(8).forEach(pr => pr.forEach(i => i.remove()));
+  // small move log: newest on the centre line, older ones step upward and dim
+  mvStack.forEach((pr, k) => pr.forEach(i => { i.style.transform = `translateY(${-k * line}px)`; i.style.opacity = .9 * .7 ** k; }));
   clearTimeout(mvT);
   mvT = setTimeout(() => { const gone = mvStack; mvStack = []; mvLast = null;
     gone.forEach(pr => pr.forEach(i => { i.style.opacity = 0; setTimeout(() => i.remove(), 550); })); }, 420);
