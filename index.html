@@ -37,7 +37,8 @@
   color-scheme:light;
 }
 :root[data-tone=black]{--accent:#000000}   /* easier on the eyes */
-:root[data-tone=custom]{--accent:var(--custom,#0000ff)}   /* any hue, kept dark enough for white text */
+:root[data-tone=custom]{--accent:var(--custom,#0000ff)}   /* any colour on the wheel */
+:root[data-tone=custom][data-ink=dark]{--paper:#111111}   /* bright picks get dark ink so text stays readable */
 .cwrap{position:relative}
 #tWheel{position:absolute;top:calc(100% + 14px);left:50%;translate:-50% 0;width:150px;height:150px;border-radius:50%;
   outline:1px solid var(--paper);outline-offset:3px;cursor:crosshair;touch-action:none;z-index:5}
@@ -547,13 +548,12 @@ const rm = matchMedia('(prefers-reduced-motion: reduce)');
 const say = t => { msg.textContent = t; };
 /* ---------- colour: blue or black, remembered; black by default in dark mode ---------- */
 const tBlue = $('tBlue'), tBlack = $('tBlack'), tCustom = $('tCustom'), wheel = $('tWheel');
-/* custom colour wheel: angle = hue, radius = depth (centre black, rim the pure hue). Anything too bright for
-   white text (contrast under 4.5:1) is faded on the wheel and can't be picked: picks snap inward to the limit */
+/* custom colour wheel: angle = hue, radius = depth (centre black, rim the pure hue). Every colour is allowed;
+   when one is too bright for white text (contrast under 4.5:1) the paper/ink colour flips to near-black */
 const lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); };
 const hsl = (h, l) => { const a = Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
 const rgbOf = (h, r) => hsl(h, r * .5);
 const ok = c => 1.05 / (lum(c) + .05) >= 4.5;
-const rMax = h => { let lo = 0, hi = 1; if (ok(rgbOf(h, 1))) return 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; ok(rgbOf(h, m)) ? lo = m : hi = m; } return lo; };
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 let pick = {h: 330, r: 1};
 try { const p = JSON.parse(localStorage.getItem('nottnb-pick')); if (p && isFinite(p.h) && isFinite(p.r)) pick = p; } catch {}
@@ -562,7 +562,7 @@ const drawWheel = () => {
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
     const dx = x - c + .5, dy = y - c + .5, d = Math.hypot(dx, dy) / c; if (d > 1) continue;
     const h = (Math.atan2(dy, dx) * 180 / Math.PI + 450) % 360, col = rgbOf(h, d), i = (y * W + x) * 4;
-    img.data.set(col, i); img.data[i + 3] = ok(col) ? 255 : 60;
+    img.data.set(col, i); img.data[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   const a = (pick.h - 90) * Math.PI / 180, px = c + Math.cos(a) * pick.r * c, py = c + Math.sin(a) * pick.r * c;
@@ -570,9 +570,10 @@ const drawWheel = () => {
   g.lineWidth = 2; g.strokeStyle = '#000'; g.beginPath(); g.arc(px, py, 14, 0, 7); g.stroke();
 };
 const setPick = (h, r, save) => {
-  h = (h % 360 + 360) % 360; r = Math.max(0, Math.min(r, rMax(h)));
+  h = (h % 360 + 360) % 360; r = Math.max(0, Math.min(r, 1));
   pick = {h, r}; const col = hex(rgbOf(h, r));
   document.documentElement.style.setProperty('--custom', col);
+  document.documentElement.dataset.ink = ok(rgbOf(h, r)) ? 'light' : 'dark';   // too bright for white text: the ink flips to near-black
   wheel.setAttribute('aria-valuetext', col);
   if (!wheel.hidden) drawWheel();
   if (save) try { localStorage.setItem('nottnb-pick', JSON.stringify(pick)); } catch {}
