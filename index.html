@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tristan nathaniel basri</title>
+<meta name="claude:search" content="First desktop draft of a single-page personal website for a maths and computer science student: a full-screen blue hero with a giant white wordmark and a 3D rubik's cube that solves itself and flattens into an unbeatable tic-tac-toe board, then two-pane sections (blue picture pane on the left, white text on the right) for about, education, experience, projects, skills, hobbies and awards, a contact grid and a full-screen footer. Swiss, geometric, all lowercase, with a blue or black colour toggle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: swiss, quiet, lowercase; one loud thing.
+   IDEA: a rubik's cube whose front face is a tic-tac-toe board; scramble it and it solves itself back.
+   PICTURE: the cube / board, centred, big, partly under the wordmark.
+   COLOUR and TYPE: one accent + one paper variable; manrope 800 wordmark, 500 small text.
+   LAYOUT: full-bleed band, hairline info row, state row, wordmark pinned to the bottom. */
+:root{
+  --accent:#0000ff;   /* swap the core colour here */
+  --paper:#ffffff;
+  --muted:color-mix(in srgb,var(--paper) 58%,transparent);
+  --pad:clamp(20px,3.33vw,64px);
+  --B:min(64.8svh,86vw);      /* board size */
+  --S:calc(var(--B) * .73);   /* cube size */
+  --u:calc(var(--S) / 3);     /* one piece */
+  --f:0;                      /* 0 = cube, 1 = flat board (set by script) */
+  color-scheme:light;
+}
+:root[data-tone=black]{--accent:#000000}   /* easier on the eyes */
+html{transition:background .3s}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--accent);color:var(--paper)}
+body{font:500 15px/1.4 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--paper);outline-offset:4px}
+
+.hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:var(--accent)}
+.top{position:absolute;inset:0 var(--pad) auto;padding-top:clamp(20px,2.9vw,56px);z-index:3;pointer-events:none}
+.top button{pointer-events:auto}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.info{padding-bottom:12px;border-bottom:1px solid var(--muted)}
+.state{margin-top:clamp(14px,1.6vw,30px)}
+.state p{margin:0;min-height:1.4em}
+.toggles{display:flex;gap:40px;align-items:baseline;flex-wrap:wrap}
+.view{display:flex;gap:24px;align-items:baseline}
+.view span{color:var(--muted)}
+.view button{color:var(--muted);padding:10px 0;margin:-10px 0;text-decoration:underline transparent;text-decoration-thickness:1px;text-underline-offset:7px;transition:color .2s}
+.view button[aria-pressed=true]{color:var(--paper);text-decoration-color:var(--paper)}
+.view button:hover{color:var(--paper)}
+
+/* wordmark */
+.mark{position:absolute;left:var(--pad);bottom:calc(var(--pad) * .9);z-index:2;pointer-events:none;margin:0;
+  font-weight:800;line-height:.74;white-space:nowrap;font-size:20vw;user-select:none}
+.mark span{display:inline-block;margin-right:-.05em;letter-spacing:0}
+.mark .t1{margin-right:-.11em} /* the two t's share one crossbar */
+.mark span:last-child{margin-right:0}
+
+#mark{transition:opacity .5s ease}
+.engaged #mark{opacity:.12}
+@media (prefers-reduced-motion:reduce){#mark{transition:none}}
+
+/* stage + pieces */
+.stage{position:absolute;left:50%;top:50%;width:var(--S);height:var(--S);margin:calc(var(--S) / -2) 0 0 calc(var(--S) / -2);
+  perspective:calc(var(--S) * 4.2);z-index:1;touch-action:none;cursor:grab;
+  transform:scale(calc(1 + var(--f) * .2917))}
+.stage.drag{cursor:grabbing}
+.flat .stage{cursor:default;touch-action:auto}
+.done .stage{perspective:none}.done .cube,.done .pc{transform-style:flat} /* settled board: draw it flat so lines stay crisp */
+.done .tF{box-shadow:inset 0 0 0 1.55px var(--paper)}
+.cube{position:absolute;inset:0;transform-style:preserve-3d}
+.pc{position:absolute;left:50%;top:50%;width:var(--u);height:var(--u);margin:calc(var(--u) / -2) 0 0 calc(var(--u) / -2);transform-style:preserve-3d}
+.sk{position:absolute;inset:0;display:block;background:var(--accent);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.sk.F{transform:translateZ(calc(var(--u) / 2))}
+.sk.B{transform:rotateY(180deg) translateZ(calc(var(--u) / 2))}
+.sk.R{transform:rotateY(90deg) translateZ(calc(var(--u) / 2))}
+.sk.L{transform:rotateY(-90deg) translateZ(calc(var(--u) / 2))}
+.sk.U{transform:rotateX(90deg) translateZ(calc(var(--u) / 2))}
+.sk.D{transform:rotateX(-90deg) translateZ(calc(var(--u) / 2))}
+.sk:not(.tF){opacity:calc(1 - var(--f))}
+/* textures by the face a sticker started on: accent + paper only */
+.tF,.tU,.tL,.tD,.tB{box-shadow:0 0 0 1px var(--paper),inset 0 0 0 1px var(--paper)}
+.tR{background:var(--paper) content-box;padding:5%}
+/* bauhaus faces: one big flat shape per sticker, no texture */
+.tU{background:radial-gradient(circle closest-side,var(--paper) 0 64%,transparent calc(64% + .8px)) var(--accent)}
+.tL{background:linear-gradient(135deg,var(--paper) 50%,transparent calc(50% + .6px)) var(--accent)}
+.tD{background:radial-gradient(circle farthest-side at 0 100%,var(--paper) 0 calc(100% - .8px),transparent 100%) var(--accent)}
+.tB{background:linear-gradient(var(--paper),var(--paper)) center/100% 34% no-repeat var(--accent)}
+
+/* front stickers = board cells */
+.cell{transition:background .25s}
+.cell svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.cell path,.cell circle{fill:none;stroke:var(--paper);stroke-width:7;stroke-dasharray:100;stroke-dashoffset:0;transition:stroke-dashoffset .35s ease-out,stroke .25s}
+.cell.new path,.cell.new circle{stroke-dashoffset:100;transition:none}
+.cell.win{background:var(--paper)}
+.cell.win path,.cell.win circle{stroke:var(--accent)}
+.hero:not(.flat) .cell{pointer-events:none}
+.flat .cell:not(:disabled){cursor:pointer}
+.flat .cell:disabled{cursor:default}
+.flat .cell:not(:disabled):hover{background:color-mix(in srgb,var(--paper) 12%,var(--accent))}
+.cell:focus-visible{outline-offset:-10px}
+
+@media (prefers-reduced-motion:reduce){
+  .cell,.cell path,.cell circle{transition:none!important}
+}
+@media (max-width:600px){
+  body{font-size:13px}
+  .view{gap:16px}
+  .toggles{gap:24px}
+}
+
+/* ---------- page after the hero ---------- */
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.top a{pointer-events:auto;color:inherit;text-decoration:none}
+.top a:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+:root{--k:max(calc(50vw / 960),calc(100svh / 1080));--line:color-mix(in srgb,var(--accent) 22%,var(--paper));--soft:color-mix(in srgb,var(--accent) 62%,var(--paper))}
+a{color:inherit}
+main{background:var(--paper);color:var(--accent)}
+.sec{display:grid;grid-template-columns:1fr 1fr;min-height:100svh;background:var(--paper)}
+.pane{position:sticky;top:0;align-self:start;height:100svh;overflow:visible;clip-path:inset(calc(-1 * var(--bt,0px)) 0 calc(-1 * var(--bb,0px)) 0);background:var(--accent);color:var(--paper);transition:background .3s}
+.pane .tag{position:absolute;left:var(--pad);top:clamp(20px,2.9vw,56px);z-index:2}
+.pimg{--s:calc(50vw / 960);position:absolute;left:calc(var(--x) * var(--s));top:calc(var(--y) * var(--s));width:calc(var(--w) * var(--s));height:auto;max-width:none;
+  transform:translateY(var(--py,0px));will-change:transform;user-select:none;pointer-events:none;rotate:var(--r,0deg)} /* placed as in the figma mockup (960px-wide pane); may run past the pane's top and bottom */
+.giant{position:absolute;left:var(--pad);bottom:calc(var(--pad) * .9);margin:0;z-index:2;font-weight:800;font-size:11.6vw;line-height:.74;letter-spacing:-.02em}
+.body{padding:clamp(20px,2.9vw,56px) var(--pad) clamp(80px,12vh,160px)}
+.num,.small{margin:0;font-size:15px}
+.num{padding-top:0} /* sits level with the pane tag */
+.title{margin:.12em 0 .5em;font-weight:800;font-size:clamp(64px,8.2vw,158px);line-height:.86;letter-spacing:-.025em}
+.rows{border-top:1px solid var(--accent)}
+.r{display:grid;grid-template-columns:1fr 3.4fr;gap:24px;padding:28px 0 30px;border-bottom:1px solid var(--line)}
+.r .meta{margin:0;color:var(--soft);line-height:1.5}
+.r h3{margin:0;font-weight:600;font-size:clamp(20px,1.45vw,28px);line-height:1.2;letter-spacing:-.01em}
+.org{margin:6px 0 0;color:var(--soft)}
+.r ul{margin:14px 0 0;padding:0;list-style:none}
+.r li{position:relative;padding-left:1.4em;margin-top:6px;max-width:62ch}
+.r li::before{content:"–";position:absolute;left:0}
+.links{display:flex;flex-wrap:wrap;gap:8px 28px;margin:16px 0 0}
+.links a,.facts a,.next{text-decoration:none}
+.links a:hover,.facts a:hover,.next:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.todo{opacity:.42;cursor:help}
+.w{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;align-items:baseline;padding:22px 0 24px;border-bottom:1px solid var(--line)}
+.w h3{margin:0;font-weight:500;font-size:clamp(32px,2.9vw,56px);line-height:1;letter-spacing:-.02em}
+.w p{margin:0;line-height:1.5}
+.w b{display:block;font-weight:600}
+/* about */
+.abody{display:flex;flex-direction:column;gap:clamp(32px,5vh,64px);padding-top:clamp(20px,2.9vw,56px)}
+.statement{margin:6vh 0 0;font-weight:500;font-size:clamp(26px,2.25vw,44px);line-height:1.18;letter-spacing:-.015em;max-width:22em}
+.facts{margin:0;border-top:1px solid var(--accent)}
+.facts div{display:grid;grid-template-columns:1fr 3.4fr;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
+.facts dt{color:var(--soft)}
+.facts dd{margin:0}
+.facts .links{margin:0}
+.next{align-self:flex-start}
+/* reveal */
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+/* contact */
+.contact{position:relative;height:100svh;min-height:620px;overflow:hidden;background:var(--paper);color:var(--accent);--c:min(20.4svh,13vw)}
+.crow{position:absolute;inset:0 var(--pad) auto;padding:clamp(20px,2.9vw,56px) 0 12px;border-bottom:1px solid var(--line)}
+.ghosts{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0}
+.ghosts span{grid-area:1/1;font-weight:800;font-size:20vw;line-height:1;letter-spacing:-.03em;opacity:0;transition:opacity .15s ease}
+.ghosts span.on{opacity:.1}
+.cgrid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,var(--c));grid-auto-rows:var(--c);z-index:1}
+.cgrid>*{outline:2px solid var(--accent);outline-offset:-1px}
+.cc{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:14px 16px;text-decoration:none;color:var(--accent);transition:background .15s,color .15s}
+.cc svg{position:absolute;left:50%;top:40%;width:30%;transform:translate(-50%,-50%);fill:currentColor;opacity:0;transition:opacity .15s}
+.cc small{font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc:hover,.cc:focus-visible{background:var(--accent);color:var(--paper)}
+.cc:hover svg,.cc:focus-visible svg{opacity:1}
+.cc:focus-visible{outline:2px solid var(--accent);outline-offset:-1px;box-shadow:inset 0 0 0 4px var(--paper)}
+.cc.todo{cursor:help}
+.cme{position:absolute;left:var(--pad);bottom:calc(var(--pad) * .9);margin:0;z-index:2;pointer-events:none;font-weight:500;line-height:.74;white-space:nowrap;letter-spacing:-.03em;font-size:16vw}
+/* footer: exactly one screen */
+.foot{position:relative;height:100vh;min-height:520px;overflow:hidden;background:var(--accent);color:var(--paper);transition:background .3s}
+.frow{position:absolute;inset:0 var(--pad) auto;padding:clamp(20px,2.9vw,56px) 0 12px;border-bottom:1px solid var(--muted);display:flex;justify-content:space-between;gap:16px}
+.frow a{text-decoration:none}
+.frow a:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+
+/* ---------- phones: panes stack above their text ---------- */
+@media (max-width:760px){
+  body{font-size:14px}
+  .state{flex-direction:column;align-items:flex-start;gap:10px}
+  .sec{display:block;min-height:0}
+  .pane{position:relative;height:min(112.5vw,82svh);clip-path:inset(0)!important}   /* the mockup pane's 960:1080 shape */
+  .pimg{--s:calc(100vw / 960)}
+  .body{padding:28px var(--pad) 72px}
+  .abody{gap:28px}
+  .statement{margin-top:8px;font-size:clamp(22px,6vw,30px)}
+  .title{font-size:clamp(44px,15.5vw,96px);margin-bottom:.4em}
+  .r,.facts div{grid-template-columns:1fr;gap:6px}
+  .r{padding:22px 0 24px}
+  .r .meta br{display:none}
+  .r .meta{display:flex;flex-wrap:wrap;gap:0 14px}
+  .w{grid-template-columns:1fr;gap:8px;padding:18px 0 20px}
+  .w h3{font-size:clamp(28px,8.5vw,40px);line-height:1.15}
+  .contact{--c:min(29vw,22svh);min-height:560px}
+  .cc{padding:8px 9px}
+  .cc small{font-size:10px}
+  .ghosts span{font-size:28vw}
+  .frow{flex-direction:column;gap:8px}
+}
+@media (hover:none){
+  .cc svg{opacity:1;top:36%;width:30%}   /* no hover on touch: show the icons outright */
+  .cc span,.cc small{position:relative}
+}
+@media (prefers-reduced-motion:reduce){
+  .js .rv{transform:none;transition:opacity .3s}
+  .pimg{transform:none}
+  .ghosts span,.cc,.cc svg{transition:none}
+}
+</style>
+</head>
+<body>
+<header class="hero" id="hero">
+  <div class="top">
+    <div class="row info">
+      <span class="name">tristan nathaniel basri</span>
+      <a href="#about">(scroll)</a>
+    </div>
+    <div class="row state">
+      <p id="msg" aria-live="polite">UFLBRDxyz, shift to inverse</p>
+      <div class="toggles">
+        <nav class="view" aria-label="colour">
+          <span>colour</span>
+          <button type="button" id="tBlue" aria-pressed="true">blue</button>
+          <button type="button" id="tBlack" aria-pressed="false">black</button>
+        </nav>
+        <nav class="view" aria-label="hero view">
+          <span>view</span>
+          <button type="button" id="vCube" aria-pressed="true">cube</button>
+          <button type="button" id="vBoard" aria-pressed="false">board</button>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage" tabindex="0" role="application"
+       aria-label="rubik's cube. u r f b l d turn a face and x y z turn the whole cube, relative to how it faces you; shift reverses; arrow keys spin it; enter solves it and starts tic-tac-toe">
+    <div class="cube" id="cube"></div>
+  </div>
+
+  <h1 class="mark" id="mark" aria-label="nottnb"><span>n</span><span>o</span><span class="t1">t</span><span>t</span><span>n</span><span>b</span></h1>
+</header>
+
+
+<main>
+<section class="sec about" id="about" aria-labelledby="about-h">
+  <div class="pane">
+    <span class="tag">not_tnb</span>
+    <img class="pimg" src="img/about.webp" alt="" style="--x:47;--y:-1;--w:867;--ph:1080">
+    <h2 class="giant" id="about-h">about</h2>
+  </div>
+  <div class="body abody">
+    <p class="small">london, uk</p>
+    <p class="statement rv">maths &amp; computer science @ imperial college london, into compilers, computation, abstract algebra &amp; topology. incoming ai engineer intern @ millennium.</p>
+    <dl class="facts rv">
+      <div><dt>name</dt><dd>tristan nathaniel basri</dd></div>
+      <div><dt>studying</dt><dd>maths &amp; computer science, year 2 — imperial college london</dd></div>
+      <div><dt>next</dt><dd>ai engineer intern, millennium (ficct) — summer 2027</dd></div>
+      <div><dt>stuff i like</dt><dd>compilers, theoretical cs, algebra &amp; topology</dd></div>
+      <div><dt>hmu</dt><dd class="links"><a href="https://github.com/Not-TNB">github →</a><a href="https://www.linkedin.com/in/tristan-nathaniel-basri-aa360b297/">linkedin →</a><a href="mailto:tristan.basri25@imperial.ac.uk">email →</a></dd></div>
+    </dl>
+    <a class="small next" href="#education">01 — education ↓</a>
+  </div>
+</section>
+
+<section class="sec" id="education" aria-labelledby="education-h">
+  <div class="pane">
+    <span class="tag">01 / 07&nbsp;&nbsp; education</span>
+    <img class="pimg" src="img/education.webp" alt="" style="--x:-257;--y:29;--w:1021;--ph:1177">
+  </div>
+  <div class="body">
+    <p class="num">01</p>
+    <h2 class="title" id="education-h">education</h2>
+    <div class="rows">
+      <article class="r rv">
+        <p class="meta">sept 2025 — june 2028</p>
+        <div><h3>beng mathematics &amp; computer science</h3><p class="org">imperial college london</p>
+        <ul><li>year 1: 81.44%, on track for first class honours</li><li>relevant modules: operating systems, analysis i &amp; ii, probability &amp; statistics, graphs &amp; algorithms, logic &amp; reasoning, linear algebra, groups &amp; rings</li></ul></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">nov 2026 — now</p>
+        <div><h3>directed reading programmes</h3><p class="org">imperial college london</p>
+        <ul><li>algebraic topology — Hatcher ch. 2: singular and cellular homology, excision, Mayer–Vietoris</li><li>category theory — Riehl, category theory in context: Yoneda, limits, adjunctions, Kan extensions</li><li>writing typeset latex notes for both</li></ul></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">july 2018 — may 2025</p>
+        <div><h3>international baccalaureate diploma</h3><p class="org">sampoerna academy medan</p>
+        <ul><li>44/45, 777 hl — valedictorian</li><li>academic scholarships for both year 11 &amp; 12</li></ul></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="experience" aria-labelledby="experience-h">
+  <div class="pane">
+    <span class="tag">02 / 07&nbsp;&nbsp; experience</span>
+    <img class="pimg" src="img/experience.webp" alt="" style="--x:-517;--y:145;--w:1394;--ph:1455">
+  </div>
+  <div class="body">
+    <p class="num">02</p>
+    <h2 class="title" id="experience-h">experience</h2>
+    <div class="rows">
+      <article class="r rv">
+        <p class="meta">summer 2027</p>
+        <div><h3>ai engineer intern (incoming)</h3><p class="org">millennium — ficct</p></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">sept 2026 — now</p>
+        <div><h3>undergraduate teaching assistant (haskell &amp; c)</h3><p class="org">imperial college london</p>
+        <ul><li>demonstrating haskell and c labs for first-year computing/jmc students, helping them debug their code and work through core concepts</li></ul></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">july 2026 — now</p>
+        <div><h3>marketing &amp; publicity officer</h3><p class="org">imperial college mathematics society</p>
+        <ul><li>design sponsor materials and liaise with corporate partners, growing the society to 13+ sponsors</li><li>leading a full redesign of the society’s website: ui/ux mockups complete, django/postgresql backend in progress</li></ul></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">june — sept 2026</p>
+        <div><h3>olympiad &amp; ib/a-level mathematics tutor</h3><p class="org">scholar tuition centre (pearson vue)</p>
+        <ul><li>taught 50+ students through tailored lessons and curated problem sets for international olympiads and ib/a-level</li></ul></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">may 2026</p>
+        <div><h3>participant</h3><p class="org">optiver–imperial trading academy</p>
+        <ul><li>selected (one of 150) for an 8-session programme on market making, microstructure, options theory and quantitative strategies</li><li>built a multi-asset python trading bot on optibook in a team of 3: dual-listing arbitrage, futures basis trading and etf strategies with real-time ioc hedging</li></ul></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="projects" aria-labelledby="projects-h">
+  <div class="pane">
+    <span class="tag">03 / 07&nbsp;&nbsp; projects</span>
+    <img class="pimg" src="img/projects.webp" alt="" style="--x:-756;--y:143;--w:1666;--ph:1705">
+  </div>
+  <div class="body">
+    <p class="num">03</p>
+    <h2 class="title" id="projects-h">projects</h2>
+    <div class="rows">
+      <article class="r rv">
+        <p class="meta"><span>c</span><br><span>three.js</span></p>
+        <div><h3>cubit + cubyte: computing with a twist</h3><p class="org">best overall project — 1st of 66 groups</p>
+        <ul><li>a c compiler for a language with rubik’s cube subgroups as registers, using graph-colouring register allocation and ida* search to resolve register moves at compile time</li><li>a browser-based emulator in three.js</li><li>presented the group theory and compile-time search at the first imperial mathematics colloquium</li></ul>
+        <p class="links"><a class="todo" title="link still needed">web visualiser →</a><a href="https://github.com/Not-TNB">github →</a></p></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">c</p>
+        <div><h3>4x4x4 three-phase-reduction solver</h3>
+        <ul><li>cut mean solve time 35× (2.3 s → 65 ms), and &gt;1 s solves from 30% to 2%</li><li>restructured the search to share work across candidates; packed a 31 mb table into &lt;8 mb to stay cache-resident</li></ul>
+        <p class="links"><a href="https://github.com/Not-TNB">github →</a></p></div>
+      </article>
+      <article class="r rv">
+        <p class="meta"><span>kotlin</span><br><span>typescript</span><br><span>ruby</span></p>
+        <div><h3>open-source contributor</h3><p class="org">world cube association</p>
+        <ul><li>merged fixes to tnoodle (the wca scramble-generation tool) and the wca main site, including catching and resolving a regression during multi-round maintainer review</li></ul>
+        <p class="links"><a href="https://github.com/Not-TNB">github →</a></p></div>
+      </article>
+      <article class="r rv">
+        <p class="meta"><span>rust</span><br><span>haskell</span></p>
+        <div><h3>gridscript + fishcode</h3><p class="org">language compiler &amp; interpreter pipelines</p>
+        <ul><li>gridscript: a complete interpreter in rust for a language with 2d program and data models</li><li>fishcode: an esoteric language compiler in haskell</li></ul>
+        <p class="links"><a href="https://github.com/Not-TNB">github →</a></p></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">python</p>
+        <div><h3>real order differential operators</h3><p class="org">mathematics research essay</p>
+        <ul><li>derived the Riemann–Liouville, Grünwald–Letnikov and Caputo operators, analysing locality, behaviour on initial conditions and computational cost via Laplace transforms and numerical analysis</li></ul>
+        <p class="links"><a class="todo" title="link still needed">python visualiser →</a><a class="todo" title="link still needed">essay →</a></p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="skills" aria-labelledby="skills-h">
+  <div class="pane">
+    <span class="tag">04 / 07&nbsp;&nbsp; skills</span>
+    <img class="pimg" src="img/skills.webp" alt="" style="--x:-340;--y:85;--w:1236;--ph:1462">
+  </div>
+  <div class="body">
+    <p class="num">04</p>
+    <h2 class="title" id="skills-h">skills</h2>
+    <div class="rows">
+      <div class="w rv"><h3>programming</h3><p>python, haskell, kotlin, java, c, rust, html/css/js, scala (learning), c++ (learning)</p></div>
+      <div class="w rv"><h3>concepts</h3><p>oop, fp, rest api, ml/ai, compiler design</p></div>
+      <div class="w rv"><h3>tools</h3><p>tensorflow/keras, pandas, numpy, matplotlib, linux, django, git, gitlab ci, latex</p></div>
+      <div class="w rv"><h3>languages</h3><p>english (fluent), mandarin chinese (conversational), indonesian (conversational)</p></div>
+      <div class="w rv"><h3>interests</h3><p>algebraic geometry &amp; topology, esoteric languages, formal logic, speedcubing, category theory, compilers</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="hobbies" aria-labelledby="hobbies-h">
+  <div class="pane">
+    <span class="tag">05 / 07&nbsp;&nbsp; hobbies</span>
+    <img class="pimg" src="img/hobbies.webp" alt="" style="--x:12;--y:80;--w:927;--ph:1273">
+  </div>
+  <div class="body">
+    <p class="num">05</p>
+    <h2 class="title" id="hobbies-h">hobbies</h2>
+    <div class="rows">
+      <div class="w rv"><h3>minecraft</h3><p><b>redstone engineering &amp; farm design</b>idea stage, with a friend: a “gdb for minecraft” mod for analysing redstone circuits and farms</p></div>
+      <div class="w rv"><h3>cubing</h3><p><b>rubik’s cubes</b>see cubyte, the 4x4x4 solver and tnoodle above</p></div>
+      <div class="w rv"><h3>competitive programming</h3><p><b>ukiepc 2026</b>entered in a team of two</p></div>
+      <div class="w rv"><h3>typesetting</h3><p><b>latex lecture notes</b>typeset with tikz figures</p></div>
+      <div class="w rv"><h3>design</h3><p><b>mathsoc freshers’ post</b>a springer textbook cover parody: “existence and uniqueness of the freshers group chat”</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="awards" aria-labelledby="awards-h">
+  <div class="pane">
+    <span class="tag">06 / 07&nbsp;&nbsp; awards</span>
+    <img class="pimg" src="img/awards.webp" alt="" style="--x:-99;--y:81;--w:1005;--ph:1019">
+  </div>
+  <div class="body">
+    <p class="num">06</p>
+    <h2 class="title" id="awards-h">awards</h2>
+    <div class="rows">
+      <article class="r rv">
+        <p class="meta">competition</p>
+        <div><h3>finalist, 1st cambridge battlecode</h3><p class="org">top 16 of 250</p>
+        <ul><li>autonomous bot strategies in python for a turn-based strategy game, on a continuously-ranked live ladder</li></ul></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">mathematics</p>
+        <div><h3>35+ international mathematics contests won</h3>
+        <ul><li>wmi legend award</li><li>2-time icas maths national top scorer</li></ul></div>
+      </article>
+      <article class="r rv">
+        <p class="meta">course</p>
+        <div><h3>intro to complex analysis</h3><p class="org">wesleyan university</p>
+        <ul><li>8-week course on contour integration, conformal mappings etc.</li></ul></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact" aria-labelledby="contact-h">
+  <div class="crow"><span>07 — contact</span></div>
+  <div class="ghosts" aria-hidden="true"><span data-k="email">email</span><span data-k="github">github</span><span data-k="linkedin">linkedin</span></div>
+  <div class="cgrid"><!-- icons: phosphor icons (regular), mit licence, phosphoricons.com -->
+    <i></i><i></i><i></i>
+    <a class="cc" data-k="email" href="mailto:tristan.basri25@imperial.ac.uk" aria-label="email tristan.basri25@imperial.ac.uk">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"/></svg>
+      <span>email →</span><small>tristan.basri25@imperial.ac.uk</small></a>
+    <a class="cc" data-k="github" href="https://github.com/Not-TNB" aria-label="github, Not-TNB">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg>
+      <span>github →</span><small>Not-TNB</small></a>
+    <a class="cc" data-k="linkedin" href="https://www.linkedin.com/in/tristan-nathaniel-basri-aa360b297/" aria-label="linkedin, tristan nathaniel basri">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M216,24H40A16,16,0,0,0,24,40V216a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V40A16,16,0,0,0,216,24Zm0,192H40V40H216V216ZM96,112v64a8,8,0,0,1-16,0V112a8,8,0,0,1,16,0Zm88,28v36a8,8,0,0,1-16,0V140a20,20,0,0,0-40,0v36a8,8,0,0,1-16,0V112a8,8,0,0,1,15.79-1.78A36,36,0,0,1,184,140ZM100,84A12,12,0,1,1,88,72,12,12,0,0,1,100,84Z"/></svg>
+      <span>linkedin →</span><small>tristan nathaniel basri</small></a>
+    <i></i><i></i><i></i>
+  </div>
+  <h2 class="cme" id="contact-h">contact me</h2>
+</section>
+</main>
+
+<footer class="foot" id="foot">
+  <div class="frow"><span>london, 2026.</span><a href="#hero">back to top ↑</a></div>
+  <p class="mark fmark" aria-label="nottnb"><span>n</span><span>o</span><span class="t1">t</span><span>t</span><span>n</span><span>b</span></p>
+</footer>
+
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const hero = $('hero'), stage = $('stage'), cubeEl = $('cube'), msg = $('msg'), mark = $('mark');
+const vCube = $('vCube'), vBoard = $('vBoard');
+const rm = matchMedia('(prefers-reduced-motion: reduce)');
+const say = t => { msg.textContent = t; };
+/* ---------- colour: blue or black, remembered; black by default in dark mode ---------- */
+const tBlue = $('tBlue'), tBlack = $('tBlack');
+const setTone = (t, save) => {
+  document.documentElement.dataset.tone = t;
+  tBlue.setAttribute('aria-pressed', t === 'blue'); tBlack.setAttribute('aria-pressed', t === 'black');
+  if (save) try { localStorage.setItem('nottnb-tone', t); } catch {}
+};
+let savedTone = null; try { savedTone = localStorage.getItem('nottnb-tone'); } catch {}
+setTone(savedTone || (matchMedia('(prefers-color-scheme: dark)').matches || matchMedia('(prefers-contrast: more)').matches ? 'black' : 'blue'));
+tBlue.addEventListener('click', () => setTone('blue', true));
+tBlack.addEventListener('click', () => setTone('black', true));
+let heroVis = true; new IntersectionObserver(([e]) => { heroVis = e.intersectionRatio > .35; }, {threshold: [0, .35, 1]}).observe(hero);
+const CUBE_MSG = matchMedia('(hover: none)').matches ? 'drag to spin, tap to play' : 'UFLBRDxyz, shift to inverse';
+msg.textContent = CUBE_MSG;
+
+/* ---------- wordmark fit ---------- */
+const fit = () => {
+  mark.style.fontSize = '100px';
+  const avail = hero.clientWidth - 2 * parseFloat(getComputedStyle(mark).left);
+  mark.style.fontSize = (100 * avail / mark.scrollWidth) + 'px';
+};
+const ro = new ResizeObserver(() => { fit(); renderAll(); }); ro.observe(hero);
+document.fonts && document.fonts.ready.then(fit);
+
+/* ---------- cube model ----------
+   css coords: x right, y down, z toward the viewer. pieces sit at -1..1 on each axis.
+   facelet layout and move names follow kociemba (URFDLB), so the solver can read the cube. */
+const FACES = {U:[0,-1,0], R:[1,0,0], F:[0,0,1], D:[0,1,0], L:[-1,0,0], B:[0,0,-1]};
+const ORDER = 'URFDLB';
+const posOf = (f, i) => { const r = i / 3 | 0, c = i % 3;
+  return {U:[c-1,-1,r-1], R:[1,r-1,1-c], F:[c-1,r-1,1], D:[c-1,1,1-r], L:[-1,r-1,c-1], B:[1-c,r-1,-1]}[f]; };
+const rot = (v, a, t) => { const c = Math.cos(t), s = Math.sin(t), [x,y,z] = v, [ax,ay,az] = a, d = ax*x+ay*y+az*z;
+  return [x*c+(ay*z-az*y)*s+ax*d*(1-c), y*c+(az*x-ax*z)*s+ay*d*(1-c), z*c+(ax*y-ay*x)*s+az*d*(1-c)]; };
+const rnd = v => v.map(n => Math.round(n) + 0);
+const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const eq = (a, b) => a[0]===b[0] && a[1]===b[1] && a[2]===b[2];
+const mul = (R, v) => [0,1,2].map(k => R[0][k]*v[0]+R[1][k]*v[1]+R[2][k]*v[2]);
+const ID = () => [[1,0,0],[0,1,0],[0,0,1]];
+const inLayer = (c, m) => m.layer === null || dot(c.p, m.axis) === m.layer;
+
+const X = '<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M27 27 73 73"/><path pathLength="100" d="M73 27 27 73"/></svg>';
+const O = '<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M50 26A24 24 0 1 1 50 74A24 24 0 1 1 54.17 26.36"/></svg>';
+
+const pieces = [], cells = [];
+for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+  if (!x && !y && !z) continue;
+  const p = [x, y, z], el = document.createElement('div'), st = [];
+  el.className = 'pc';
+  for (const f of ORDER) {
+    const outer = dot(FACES[f], p) === 1;
+    const i = outer ? [...Array(9).keys()].find(i => eq(posOf(f, i), p)) : -1;
+    const sk = document.createElement(f === 'F' && outer ? 'button' : 'div');
+    sk.className = `sk ${f} ${outer ? 't' + f : 'in'}`;
+    sk.dataset.pc = pieces.length; sk.dataset.n = f;
+    if (outer) st.push({f, n: FACES[f]});
+    if (f === 'F' && outer) {
+      sk.type = 'button'; sk.classList.add('cell'); sk.dataset.i = i; sk.tabIndex = -1; sk.disabled = true;
+      sk.setAttribute('aria-label', `row ${(i / 3 | 0) + 1}, column ${i % 3 + 1}, empty`);
+      cells[i] = sk;
+    }
+    el.appendChild(sk);
+  }
+  pieces.push({p, p0: p, R: ID(), st, el});
+  cubeEl.appendChild(el);
+}
+
+const applyMove = m => { const t = m.q * Math.PI / 2;
+  for (const c of pieces) if (inLayer(c, m)) { c.p = rnd(rot(c.p, m.axis, t)); c.R = c.R.map(col => rnd(rot(col, m.axis, t))); } };
+const facelets = (ps = pieces) => { let s = '';
+  for (const f of ORDER) for (let i = 0; i < 9; i++) { const p = posOf(f, i), n = FACES[f];
+    const c = ps.find(c => eq(c.p, p)); s += c.st.find(st => eq(rnd(mul(c.R, st.n)), n)).f; }
+  const map = {}; for (const f of ORDER) map[s[ORDER.indexOf(f) * 9 + 4]] = f;   // name colours after the centre they now match
+  return s.replace(/./g, ch => map[ch]); };
+// solved and facing home. centre pieces may be spun in place (that never shows in the solve maths)
+const isId = R => eq(R[0], [1,0,0]) && eq(R[1], [0,1,0]) && eq(R[2], [0,0,1]);
+const home = () => pieces.every(c => eq(c.p, c.p0) && (c.st.length === 1 || isId(c.R)));
+// merge neighbouring turns of the same layer (R R -> R2, R R' -> nothing)
+const simplify = ms => { const out = [];
+  for (const m of ms) { const last = out[out.length - 1];
+    if (last && last.layer === m.layer && eq(last.axis, m.axis)) { const q = ((last.q + m.q) % 4 + 6) % 4 - 2; out.pop(); if (q) out.push({...m, q: q === -2 ? 2 : q}); }
+    else out.push({...m}); }
+  return out; };
+const CW = 1;  // + quarter turn about a face's outward normal = clockwise seen from that face
+const parse = alg => alg.trim().split(/\s+/).filter(Boolean).map(m => ({axis: FACES[m[0]], layer: 1, q: CW * (m[1] === "'" ? -1 : m[1] === '2' ? 2 : 1)}));
+// whole-cube turns that bring the F centre to the front and the U centre to the top
+const reorient = ps => {
+  const ws = [], copy = ps.map(c => ({p: c.p, R: c.R, st: c.st}));
+  const centre = f => copy.find(c => c.st.length === 1 && c.st[0].f === f).p;
+  const turnAll = w => { ws.push(w); const t = w.q * Math.PI / 2; copy.forEach(c => { c.p = rnd(rot(c.p, w.axis, t)); }); };
+  const fp = centre('F');
+  if (eq(fp, [0,0,-1])) turnAll({axis: [0,1,0], layer: null, q: 2});
+  else if (!eq(fp, [0,0,1])) { const ax = [fp[1], -fp[0], 0]; turnAll({axis: ax, layer: null, q: rnd(rot(fp, ax, Math.PI / 2))[2] === 1 ? 1 : -1}); }
+  const up = centre('U');
+  if (eq(up, [0,1,0])) turnAll({axis: [0,0,1], layer: null, q: 2});
+  else if (!eq(up, [0,-1,0])) turnAll({axis: [0,0,1], layer: null, q: rnd(rot(up, [0,0,1], Math.PI / 2))[1] === -1 ? 1 : -1});
+  return ws;
+};
+
+/* ---------- rendering ---------- */
+let F = 0;                        // morph 0 = cube, 1 = flat board
+const GAP = 20 / 220;
+let anim = null;                  // {m, t0, dur}
+const unit = () => stage.clientWidth / 3;
+const renderPiece = (c, U, extra) => {
+  let R = c.R, p = c.p;
+  if (extra && inLayer(c, extra.m)) { R = R.map(col => rot(col, extra.m.axis, extra.a)); p = rot(p, extra.m.axis, extra.a); }
+  const k = 1 + GAP * F;
+  const tx = p[0] * U * k, ty = p[1] * U * k, tz = (p[2] - 1.5 * F) * U;
+  c.el.style.transform = `matrix3d(${R[0][0]},${R[0][1]},${R[0][2]},0,${R[1][0]},${R[1][1]},${R[1][2]},0,${R[2][0]},${R[2][1]},${R[2][2]},0,${tx},${ty},${tz},1)`;
+};
+const renderAll = extra => { const U = unit(); pieces.forEach(c => renderPiece(c, U, extra)); };
+renderAll();
+
+/* ---------- move queue ---------- */
+let queue = [], history = [], onIdle = null;
+const ease = t => t < .5 ? 4*t*t*t : 1 - (-2*t + 2) ** 3 / 2;
+const enqueue = (m, dur) => { queue.push({m, dur: rm.matches ? 0 : (dur || 130) * (Math.abs(m.q) === 2 ? 1.4 : 1)}); };
+// a whole solve plays as one timeline: about 14 moves/s on average, ~22 at the peak, easing in and out
+let tl = null;
+const playTimeline = (moves, cb) => {
+  tl = {moves, t0: performance.now(), T: rm.matches ? 0 : Math.max(700, moves.length / 14 * 1000), done: 0};
+  onIdle = cb;
+};
+const stepQueue = t => {
+  if (tl) {
+    const k = tl.T ? Math.min(1, (t - tl.t0) / tl.T) : 1;
+    const s = tl.moves.length * (k < 1 ? (1 - Math.cos(Math.PI * k)) / 2 : 1);
+    while (tl.done < Math.floor(s) && tl.done < tl.moves.length) { const m = tl.moves[tl.done++]; applyMove(m); history.push(m); }
+    if (tl.done < tl.moves.length) { const m = tl.moves[tl.done]; renderAll({m, a: m.q * Math.PI / 2 * (s - tl.done)}); return; }
+    tl = null; renderAll(); if (home()) history = [];
+  }
+  if (!anim && queue.length) { const j = queue.shift(); anim = {m: j.m, t0: t, dur: j.dur}; }
+  if (!anim) { if (onIdle) { const f = onIdle; onIdle = null; f(); } return; }
+  const k = anim.dur ? Math.min(1, (t - anim.t0) / anim.dur) : 1;
+  if (k < 1) renderAll({m: anim.m, a: anim.m.q * Math.PI / 2 * ease(k)});
+  else { applyMove(anim.m); history.push(anim.m); anim = null; renderAll(); if (home()) history = []; }
+};
+
+/* ---------- kociemba solver (cubejs 1.3.2, MIT, shipped in solver/, run in a worker so the page never freezes) ---------- */
+let worker = null, solverReady = false, solveCb = null;
+const startSolver = () => {
+  if (worker) return;
+  try {
+    worker = new Worker('solver/worker.js');
+    worker.onmessage = e => { if (e.data.ready) solverReady = true; else if (solveCb) { const cb = solveCb; solveCb = null; cb(e.data.sol || null); } };
+    worker.onerror = () => { worker = 'failed'; if (solveCb) { const cb = solveCb; solveCb = null; cb(null); } };
+  } catch { worker = 'failed'; }
+};
+const SOLVED = [...ORDER].map(f => f.repeat(9)).join('');
+const getSolution = cb => {
+  if (facelets() === SOLVED) return cb('');   // only whole-cube turns away from home
+  if (worker === 'failed') return cb(null);
+  const start = performance.now();
+  const wait = () => {
+    if (worker === 'failed') return cb(null);
+    if (!solverReady) return performance.now() - start > 9000 ? cb(null) : setTimeout(wait, 100);
+    solveCb = cb; worker.postMessage(facelets());
+    setTimeout(() => { if (solveCb === cb) { solveCb = null; cb(null); } }, 6000);
+  };
+  wait();
+};
+const undoHistory = () => simplify(history.slice().reverse().map(m => ({axis: m.axis, layer: m.layer, q: -m.q})));
+
+/* ---------- tic-tac-toe ---------- */
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let b = Array(9).fill(null), busy = false, over = false, focusIdx = 4, mode = 'cube';
+const winner = s => {
+  for (const [a, c, d] of LINES) if (s[a] && s[a] === s[c] && s[a] === s[d]) return {p: s[a], line: [a, c, d]};
+  return s.every(Boolean) ? {p: null, line: []} : null;
+};
+const minimax = (s, turn, depth) => {
+  const w = winner(s);
+  if (w) return {score: w.p === 'o' ? 10 - depth : w.p === 'x' ? depth - 10 : 0};
+  let best = {score: turn === 'o' ? -Infinity : Infinity, i: -1};
+  for (let i = 0; i < 9; i++) if (!s[i]) {
+    s[i] = turn;
+    const r = minimax(s, turn === 'o' ? 'x' : 'o', depth + 1);
+    s[i] = null;
+    if (turn === 'o' ? r.score > best.score : r.score < best.score) best = {score: r.score, i};
+  }
+  return best;
+};
+const label = (i, v) => cells[i].setAttribute('aria-label', `row ${(i / 3 | 0) + 1}, column ${i % 3 + 1}, ${v}`);
+const draw = (i, p) => {
+  const c = cells[i];
+  c.innerHTML = p === 'x' ? X : O; label(i, p);
+  if (!rm.matches) { c.classList.add('new'); c.offsetWidth; c.classList.remove('new'); }
+};
+const playable = () => mode === 'board' && F > .98;
+const sync = () => cells.forEach((c, i) => c.disabled = !playable() || !!b[i] || busy || over);
+const finish = w => {
+  over = true; sync();
+  w.line.forEach(i => cells[i].classList.add('win'));
+  say(w.p ? `${w.p} wins. new game in a moment.` : 'draw. new game in a moment.');
+  setTimeout(reset, 1500);
+};
+const reset = () => {
+  b = Array(9).fill(null); over = false; busy = false;
+  cells.forEach((c, i) => { c.innerHTML = ''; c.classList.remove('win'); label(i, 'empty'); });
+  sync();
+  if (mode === 'board') say('you play as X');
+};
+const play = i => {
+  if (!playable() || busy || over || b[i]) return;
+  b[i] = 'x'; draw(i, 'x');
+  let w = winner(b); if (w) return finish(w);
+  busy = true; sync(); say('o is thinking.');
+  setTimeout(() => {
+    const m = minimax(b.slice(), 'o', 0);
+    b[m.i] = 'o'; draw(m.i, 'o'); busy = false;
+    w = winner(b); if (w) return finish(w);
+    sync(); say('your move.');
+    if (document.activeElement && document.activeElement.disabled) moveFocus(0);
+  }, rm.matches ? 150 : 420);
+};
+cubeEl.addEventListener('click', e => { const c = e.target.closest('.cell'); if (c && playable()) { focusIdx = +c.dataset.i; play(focusIdx); } });
+
+const setRoving = () => cells.forEach((c, i) => c.tabIndex = playable() && i === focusIdx ? 0 : -1);
+const moveFocus = d => { focusIdx = Math.min(8, Math.max(0, focusIdx + d)); setRoving(); cells[focusIdx].focus(); };
+cubeEl.addEventListener('keydown', e => {
+  if (!playable() || !e.target.closest('.cell')) return;
+  const r = focusIdx / 3 | 0, c = focusIdx % 3;
+  const k = {ArrowLeft: c > 0 ? -1 : 0, ArrowRight: c < 2 ? 1 : 0, ArrowUp: r > 0 ? -3 : 0, ArrowDown: r < 2 ? 3 : 0}[e.key];
+  if (k !== undefined) { e.preventDefault(); e.stopPropagation(); moveFocus(k); }
+  else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); focusIdx = +e.key - 1; setRoving(); cells[focusIdx].focus(); play(focusIdx); }
+});
+
+/* ---------- view rotation (faces the pointer, drag to spin) ---------- */
+let face = {x: -22, y: -30};          // default = pointer bottom-left, like the mockup
+let off = {x: 0, y: 0}, vel = {x: 0, y: 0}, cur = {x: -22, y: -30};
+let seen = false, drag = null, lastInput = performance.now();
+const clamp = (v, a) => Math.max(-a, Math.min(a, v));
+const near360 = v => Math.round(v / 360) * 360;
+const aim = (px, py) => {
+  const r = stage.getBoundingClientRect();
+  const dx = (px - (r.left + r.width / 2)) / (innerWidth / 2);
+  const dy = (py - (r.top + r.height / 2)) / (innerHeight / 2);
+  face = {x: clamp(-dy, 1.2) * 42, y: clamp(dx, 1.2) * 48};
+  seen = true;
+};
+// a direction in cube space, as it shows on screen (same maths as css rotateX() rotateY())
+const toScreen = v => {
+  const a = cur.x * Math.PI / 180, b2 = cur.y * Math.PI / 180;
+  const x1 = v[0] * Math.cos(b2) + v[2] * Math.sin(b2), z1 = -v[0] * Math.sin(b2) + v[2] * Math.cos(b2);
+  return [x1, v[1] * Math.cos(a) - z1 * Math.sin(a), v[1] * Math.sin(a) + z1 * Math.cos(a)];
+};
+addEventListener('pointermove', e => {
+  if (mode === 'board') return;
+  if (e.pointerType === 'mouse' || drag) aim(e.clientX, e.clientY);
+  if (!drag) return;
+  const mx = e.clientX - drag.x, my = e.clientY - drag.y;
+  drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(mx) + Math.abs(my);
+  off.y += mx * .45; off.x -= my * .45; vel = {x: -my * .45, y: mx * .45};
+  lastInput = performance.now();
+}, {passive: true});
+const down = e => {
+  if (mode !== 'cube' || e.button > 0) return;
+  if (e.target.closest && e.target.closest('button:not(.sk)')) return;
+  const onStage = stage.contains(e.target);
+  if (!onStage && e.pointerType !== 'mouse') return;   // on touch, let the page scroll
+  drag = {x: e.clientX, y: e.clientY, moved: 0, onStage};
+  vel = {x: 0, y: 0};
+  try { hero.setPointerCapture(e.pointerId); } catch {}
+  stage.classList.add('drag');
+  if (e.pointerType !== 'mouse') aim(e.clientX, e.clientY);
+};
+hero.addEventListener('pointerdown', down);
+// in board mode, a click anywhere off the board goes back to the cube
+hero.addEventListener('click', e => {
+  const hit = document.elementFromPoint(e.clientX, e.clientY) || e.target;   // pointer capture retargets clicks to the hero
+  if (mode === 'cube' || stage.contains(hit) || hit.closest('button,a')) return;
+  setMode('cube');
+});
+// while someone is playing with the cube or the board, the wordmark steps back
+let engT = 0, overStage = false;
+const engage = () => { hero.classList.add('engaged'); clearTimeout(engT); engT = setTimeout(relax, 2200); };
+const relax = () => {
+  if (mode !== 'cube' || overStage || drag) { engT = setTimeout(relax, 600); return; }
+  hero.classList.remove('engaged');
+};
+stage.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { overStage = true; engage(); } });
+stage.addEventListener('pointerleave', () => { overStage = false; });
+hero.addEventListener('pointerdown', engage);
+addEventListener('keydown', e => { if (heroVis && e.key.length === 1 && 'urfbldxyz'.includes(e.key.toLowerCase())) engage(); });
+const up = () => {
+  if (!drag) return;
+  const tap = drag.onStage && drag.moved < 6;
+  drag = null; stage.classList.remove('drag');
+  if (tap) setMode('board');
+};
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+
+// face moves and rotations, named by where each face is on screen right now
+const viewFrame = () => {
+  const ns = Object.values(FACES), sc = ns.map(toScreen);
+  const pick = (score, ok) => ns.reduce((best, n, i) => ok(n) && (best === null || score(sc[i]) > score(sc[ns.indexOf(best)])) ? n : best, null);
+  const f = pick(v => v[2], () => true);
+  const u = pick(v => -v[1], n => dot(n, f) === 0);
+  const r = pick(v => v[0], n => dot(n, f) === 0 && dot(n, u) === 0);
+  const neg = v => v.map(c => -c + 0);
+  return {F: f, B: neg(f), U: u, D: neg(u), R: r, L: neg(r), x: r, y: u, z: f};
+};
+addEventListener('keydown', e => {
+  if (mode !== 'cube' || !heroVis || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  if (e.target.closest && e.target.closest('input,textarea,[contenteditable]')) return;
+  const k = e.key.toLowerCase();
+  if (!'urfbldxyz'.includes(k)) return;
+  e.preventDefault(); startSolver();
+  const fr = viewFrame(), q = CW * (e.shiftKey ? -1 : 1);
+  enqueue('xyz'.includes(k) ? {axis: fr[k], layer: null, q} : {axis: fr[k.toUpperCase()], layer: 1, q});
+});
+
+stage.addEventListener('keydown', e => {
+  if (e.target !== stage || mode !== 'cube') return;
+  const k = {ArrowLeft: [0, -20], ArrowRight: [0, 20], ArrowUp: [20, 0], ArrowDown: [-20, 0]}[e.key];
+  if (k) { e.preventDefault(); off.x += k[0]; off.y += k[1]; lastInput = performance.now(); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMode('board', true); }
+});
+
+/* ---------- mode changes ---------- */
+let viaKeyFocus = false, solveToken = 0;
+const setMode = (m, viaKey) => {
+  if (m === mode || (m === 'board' && mode === 'solving')) return;
+  if (m === 'cube') {
+    solveToken++; queue = []; onIdle = null; if (tl) { tl = null; renderAll(); }
+    mode = 'cube'; hero.classList.remove('flat');
+    vCube.setAttribute('aria-pressed', true); vBoard.setAttribute('aria-pressed', false);
+    stage.tabIndex = 0; setRoving(); sync(); say(CUBE_MSG);
+    return;
+  }
+  // to the board: let any twist finish, solve, turn the board to the front, flatten
+  vCube.setAttribute('aria-pressed', false); vBoard.setAttribute('aria-pressed', true);
+  mode = 'solving'; vel = {x: 0, y: 0}; viaKeyFocus = !!viaKey;
+  const token = ++solveToken;
+  const flatten = () => {
+    if (token !== solveToken) return;
+    mode = 'board'; hero.classList.add('flat'); stage.tabIndex = -1;
+    say(over ? msg.textContent : b.some(Boolean) ? 'your move.' : 'you play as X');
+  };
+  const solveNow = () => {
+    if (token !== solveToken) return;
+    if (home()) return flatten();
+    say('solving.');
+    getSolution(sol => {
+      if (token !== solveToken) return;
+      let moves, how;
+      if (sol !== null) {
+        moves = parse(sol);
+        const sim = pieces.map(c => ({p: c.p, R: c.R, st: c.st}));
+        for (const mv of moves) { const t = mv.q * Math.PI / 2; for (const c of sim) if (inLayer(c, mv)) { c.p = rnd(rot(c.p, mv.axis, t)); c.R = c.R.map(col => rnd(rot(col, mv.axis, t))); } }
+        moves = simplify(moves.concat(reorient(sim)));
+        how = 'kociemba';
+        // two-phase is quick, not optimal: for a light scramble, just undoing it is shorter
+        const back = undoHistory();
+        if (history.length && back.length < moves.length) { moves = back; how = 'retracing'; }
+      } else { moves = undoHistory(); how = 'retracing'; }
+      const n = moves.filter(mv => mv.layer !== null).length;
+      say(how === 'kociemba' ? `solving: ${n} move${n === 1 ? '' : 's'}, kociemba.` : `solving: retracing ${n} move${n === 1 ? '' : 's'}.`);
+      playTimeline(moves, () => { if (token === solveToken) { if (!home()) playTimeline(undoHistory(), flatten); else flatten(); } });
+    });
+  };
+  if (anim || tl || queue.length) onIdle = solveNow; else solveNow();
+};
+vCube.addEventListener('click', () => setMode('cube'));
+vBoard.addEventListener('click', () => setMode('board'));
+addEventListener('keydown', e => { if (e.key === 'Escape' && mode !== 'cube') { setMode('cube'); stage.focus(); } });
+
+/* ---------- frame loop ---------- */
+let lastF = -1, lastT = 0;
+const tick = t => {
+  if (mode !== 'cube' && !hero.classList.contains('engaged')) engage();
+  const dt = Math.min(100, lastT ? t - lastT : 16.7) / 16.7; lastT = t;   // frame-rate independent easing
+  const lerpK = k => 1 - Math.pow(1 - k, dt);
+  stepQueue(t);
+  const idle = !seen && !rm.matches;
+  let tx, ty;
+  if (mode === 'board' || mode === 'solving') {
+    if (mode === 'board' || !(anim || tl)) { tx = near360(off.x); ty = near360(off.y); off = {x: tx, y: ty}; }
+    else { tx = cur.x; ty = cur.y; }
+    if (mode === 'solving') { tx = near360(off.x) + face.x * .35; ty = near360(off.y) + face.y * .35; }
+  } else {
+    if (!drag) {
+      off.x += vel.x * dt; off.y += vel.y * dt; vel.x *= Math.pow(.93, dt); vel.y *= Math.pow(.93, dt);
+      if (t - lastInput > 1800) { off.x += (near360(off.x) - off.x) * lerpK(.03); off.y += (near360(off.y) - off.y) * lerpK(.03); }
+    }
+    tx = off.x + face.x + (idle ? Math.sin(t / 2400) * 8 : 0);
+    ty = off.y + face.y + (idle ? Math.sin(t / 3100) * 14 : 0);
+  }
+  const k = rm.matches ? 1 : lerpK(mode === 'board' ? .14 : .1);
+  cur.x += (tx - cur.x) * k; cur.y += (ty - cur.y) * k;
+  if (Math.abs(cur.x - tx) < .05) cur.x = tx; if (Math.abs(cur.y - ty) < .05) cur.y = ty;
+  cubeEl.style.transform = `rotateX(${cur.x.toFixed(2)}deg) rotateY(${cur.y.toFixed(2)}deg)`;
+
+  // morph between cube and board once the cube faces front
+  const facing = Math.abs(cur.x - tx) < 6 && Math.abs(cur.y - ty) < 6;
+  const target = mode === 'board' && facing ? 1 : 0;
+  F = rm.matches ? target : F + (target - F) * lerpK(.12);
+  if (Math.abs(F - target) < .002) F = target;
+  if (F !== lastF) {
+    hero.style.setProperty('--f', F.toFixed(4)); if (!anim && !tl) renderAll();
+    if (F === 1) pieces.forEach(c => { if (c.st.length === 1 && !isId(c.R)) { c.R = ID(); renderPiece(c, unit()); } });   // unspin centres while hidden
+    if ((F === 1) !== (lastF === 1)) { hero.classList.toggle('done', F === 1); sync(); setRoving(); if (F === 1 && viaKeyFocus) { viaKeyFocus = false; cells[focusIdx].focus(); } }
+    lastF = F;
+  }
+  requestAnimationFrame(tick);
+};
+requestAnimationFrame(tick);
+}
+</script>
+<script>
+{
+const all = s => [...document.querySelectorAll(s)];
+const rm = matchMedia('(prefers-reduced-motion: reduce)');
+document.documentElement.classList.add('js');
+
+/* reveal rows once as they scroll in */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+}), {rootMargin: '0px 0px -8% 0px'});
+all('.rv').forEach(el => io.observe(el));
+
+/* left-pane pictures drift a little against the scroll */
+const panes = all('.pane'), F = .35, phone = matchMedia('(max-width: 760px)');
+/* pictures may bleed past their pane into the next one: earlier panes sit above later ones */
+panes.forEach((p, i) => { p.style.zIndex = panes.length - i + 1; });
+let queued = false;
+const drift = () => {
+  queued = false;
+  for (const p of panes) {
+    const img = p.querySelector('.pimg'); if (!img) continue;
+    if (rm.matches) { img.style.removeProperty('--py'); continue; }
+    const s = p.parentElement.getBoundingClientRect();
+    if (s.bottom < -innerHeight || s.top > 2 * innerHeight) continue;
+    // bleed into a neighbour only mid-transition: the allowance shrinks to nothing as either
+    // section comes to rest at the top, so a resting section never shows its neighbour's picture
+    const nx = p.parentElement.nextElementSibling, nTop = nx ? nx.getBoundingClientRect().top : innerHeight;
+    p.style.setProperty('--bb', Math.max(0, Math.min(innerHeight, nTop)).toFixed(0) + 'px');
+    p.style.setProperty('--bt', Math.max(0, Math.min(innerHeight, innerHeight - s.top)).toFixed(0) + 'px');
+    // the picture arrives and leaves faster than the page (1 + F); while the right-hand text of a
+    // long section is being read, the whole left pane (picture included) stays perfectly still
+    if (phone.matches) {   // stacked panes: a gentle drift while the pane crosses the screen
+      const pr = p.getBoundingClientRect(), k = (pr.top + pr.height / 2) / innerHeight - .5;
+      img.style.setProperty('--py', (k * .12 * innerHeight).toFixed(1) + 'px'); continue;
+    }
+    const vh = innerHeight, d = -s.top, pin = Math.max(0, s.height - vh);
+    const ty = d < 0 ? -F * d : d <= pin ? 0 : -F * (d - pin);
+    img.style.setProperty('--py', ty.toFixed(1) + 'px');
+  }
+};
+const ask = () => { if (!queued) { queued = true; requestAnimationFrame(drift); } };
+addEventListener('scroll', ask, {passive: true}); addEventListener('resize', ask); drift();
+
+/* contact: a hovered or focused cell shows its word, faint and giant, behind the grid */
+const ghosts = Object.fromEntries(all('.ghosts span').map(s => [s.dataset.k, s]));
+all('.cc').forEach(c => {
+  const on = v => () => ghosts[c.dataset.k].classList.toggle('on', v);
+  c.addEventListener('pointerenter', on(true)); c.addEventListener('pointerleave', on(false));
+  c.addEventListener('focus', on(true)); c.addEventListener('blur', on(false));
+});
+
+/* when scrolling stops with the screen straddling two sections, glide to the nearer edge
+   (biased toward the scroll direction); inside a long section, never move */
+const snapEls = all('.hero,.sec,.contact,.foot');
+let glide = null, settle = 0, gestureY = scrollY;
+const stopGlide = () => { if (glide) { cancelAnimationFrame(glide); glide = null; document.documentElement.style.scrollBehavior = ''; } };
+const target = () => {
+  const y = scrollY, vh = innerHeight, max = document.documentElement.scrollHeight - vh;
+  const dir = Math.sign(y - gestureY), pts = [];
+  for (const el of snapEls) {
+    const top = el.getBoundingClientRect().top + y, end = top + el.offsetHeight - vh;
+    if (y > top + 1 && y < end - 1) return null;   // the screen is wholly inside a long section: leave the reader alone
+    for (const p of end > top + 2 ? [top, end] : [top]) pts.push(Math.min(max, Math.max(0, p)));
+  }
+  const near = (ok) => pts.filter(ok).reduce((b, p) => b === null || Math.abs(p - y) < Math.abs(b - y) ? p : b, null);
+  const ahead = dir ? near(p => (p - y) * dir > 0) : null, any = near(() => true);
+  // keep going the way the reader was scrolling, unless they barely left a section edge
+  if (ahead !== null && Math.abs(ahead - y) < vh * .8 && Math.abs(any - y) > vh * .1) return ahead;
+  return any;
+};
+let glideTo = null;
+const snap = () => {
+  if (phone.matches) return;   // let touch momentum scroll freely on phones
+  const to = target();
+  if (to === null || Math.abs(to - scrollY) < 1) { gestureY = scrollY; return; }
+  go(to);
+};
+const go = to => {
+  stopGlide(); glideTo = to;
+  const from = scrollY, root = document.documentElement; root.style.scrollBehavior = 'auto';
+  if (rm.matches) { scrollTo(0, to); root.style.scrollBehavior = ''; return; }
+  // split the trip at the end of any long section it passes: the hand-over between two panes (about one
+  // screen) plays at an easy pace, and the stretch where only the right-hand text moves (left pane pinned)
+  // goes quicker; nothing is skipped or cut
+  const vh = innerHeight, lo = Math.min(from, to), hi = Math.max(from, to), stops = [];
+  for (const el of snapEls) {
+    const top = el.getBoundingClientRect().top + from, end = top + el.offsetHeight - vh;
+    if (end > top + 2 && end > lo + 2 && end < hi - 2) stops.push(end);
+  }
+  stops.sort((a, b) => (a - b) * Math.sign(to - from)); stops.push(to);
+  const pinned = (a, b) => snapEls.some(el => { const top = el.getBoundingClientRect().top + scrollY, end = top + el.offsetHeight - vh;
+    return Math.min(a, b) >= top - 2 && Math.max(a, b) <= end + 2; });
+  let a = from, i = 0, t0 = performance.now(), b = stops[0];
+  let T = pinned(a, b) ? Math.min(550, 260 + Math.abs(b - a) * .22) : Math.min(900, Math.max(380, 260 + Math.abs(b - a) * .55));
+  const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const step = t => {
+    const k = Math.min(1, (t - t0) / T);
+    scrollTo(0, a + (b - a) * ease(k));
+    if (k < 1) { glide = requestAnimationFrame(step); return; }
+    if (++i < stops.length) {
+      a = b; b = stops[i]; t0 = t;
+      T = pinned(a, b) ? Math.min(550, 260 + Math.abs(b - a) * .22) : Math.min(900, Math.max(380, 260 + Math.abs(b - a) * .55));
+      glide = requestAnimationFrame(step); return;
+    }
+    glide = null; glideTo = null; root.style.scrollBehavior = ''; gestureY = scrollY;
+  };
+  glide = requestAnimationFrame(step);
+};
+addEventListener('scroll', () => { if (glide) return; clearTimeout(settle); settle = setTimeout(snap, 110); }, {passive: true});
+['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(ev => addEventListener(ev, e => { if (e.navKey) return; stopGlide(); clearTimeout(settle); }, {passive: true}));
+/* up / down arrows (and page up / down) jump straight to the previous / next section */
+addEventListener('keydown', e => {
+  const dir = {ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1}[e.key];
+  if (!dir || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const t = e.target;
+  if (t.closest && t.closest('#stage, .cell, input, textarea, select, [contenteditable]')) return;   // the cube and board use arrows
+  const base = glide && glideTo !== null ? glideTo : scrollY;
+  const tops = snapEls.map(el => Math.min(document.documentElement.scrollHeight - innerHeight, el.getBoundingClientRect().top + scrollY));
+  const to = dir > 0 ? tops.find(p => p > base + 2) : tops.filter(p => p < base - 2).pop();
+  e.preventDefault(); e.navKey = true; clearTimeout(settle);
+  if (to !== undefined) go(to);
+}, {capture: true});
+
+/* big words fill the width between the margins */
+const fitW = el => {
+  el.style.fontSize = '100px';
+  const host = el.parentElement, pad = parseFloat(getComputedStyle(el).left) || 0;
+  el.style.fontSize = (100 * (host.clientWidth - 2 * pad) / el.scrollWidth) + 'px';
+};
+const fitAll = () => all('.fmark,.cme,.giant').forEach(fitW);
+new ResizeObserver(fitAll).observe(document.body);
+document.fonts && document.fonts.ready.then(fitAll);
+}
+</script>
+</body>
+</html>
