@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 .hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:var(--accent)}
 .top{position:absolute;inset:0 var(--pad) auto;padding-top:clamp(20px,2.9vw,56px);z-index:3;pointer-events:none}
-.top button{pointer-events:auto}
+.top button,.top input{pointer-events:auto}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
 .info{padding-bottom:12px;border-bottom:1px solid var(--muted)}
 .state{margin-top:clamp(14px,1.6vw,30px)}
@@ -822,7 +822,7 @@ addEventListener('pointermove', e => {
 }, {passive: true});
 const down = e => {
   if (mode !== 'cube' || e.button > 0) return;
-  if (e.target.closest && e.target.closest('button:not(.sk)')) return;
+  if (e.target.closest && e.target.closest('button:not(.sk), input')) return;   // controls (incl. the hue slider) keep their own pointer
   const onStage = stage.contains(e.target);
   if (!onStage && e.pointerType !== 'mouse') return;   // on touch, let the page scroll
   drag = {x: e.clientX, y: e.clientY, moved: 0, onStage};
@@ -835,7 +835,7 @@ hero.addEventListener('pointerdown', down);
 // in board mode, a click anywhere off the board goes back to the cube
 hero.addEventListener('click', e => {
   const hit = document.elementFromPoint(e.clientX, e.clientY) || e.target;   // pointer capture retargets clicks to the hero
-  if (mode === 'cube' || stage.contains(hit) || hit.closest('button,a')) return;
+  if (mode === 'cube' || stage.contains(hit) || hit.closest('button,a,input')) return;
   setMode('cube');
 });
 // while someone is playing with the cube or the board, the wordmark steps back
