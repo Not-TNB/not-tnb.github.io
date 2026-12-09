@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tristan nathaniel basri</title>
 <meta name="description" content="tristan nathaniel basri: maths &amp; computer science at imperial college london. compilers, computation, algebra &amp; topology.">
-<meta name="theme-color" content="#0000ff">
+<meta name="theme-color" content="#ff7a00">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://not-tnb.github.io/">
 <meta property="og:site_name" content="not_tnb">
@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://not-tnb.github.io/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="the nottnb wordmark over a rubik’s cube on blue">
+<meta property="og:image:alt" content="the nottnb wordmark over a rubik’s cube on orange">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,8 +26,8 @@
    COLOUR and TYPE: one accent + one paper variable; manrope 800 wordmark, 500 small text.
    LAYOUT: full-bleed band, hairline info row, state row, wordmark pinned to the bottom. */
 :root{
-  --accent:#0000ff;   /* swap the core colour here */
-  --paper:#ffffff;
+  --accent:#ff7a00;   /* swap the core colour here (default tone: orange, dark ink) */
+  --paper:#111111;
   --muted:color-mix(in srgb,var(--paper) 58%,transparent);
   --pad:clamp(20px,3.33vw,64px);
   --B:min(64.8svh,86vw);      /* board size */
@@ -36,11 +36,12 @@
   --f:0;                      /* 0 = cube, 1 = flat board (set by script) */
   color-scheme:light;
 }
-:root[data-tone=black]{--accent:#000000}   /* easier on the eyes */
-:root[data-tone=custom]{--accent:var(--custom,#0000ff)}   /* any colour on the wheel */
+:root[data-tone=blue]{--accent:#0000ff;--paper:#ffffff}
+:root[data-tone=black]{--accent:#000000;--paper:#ffffff}   /* easier on the eyes */
+:root[data-tone=custom]{--accent:var(--custom,#0000ff);--paper:#ffffff}   /* any colour on the wheel */
 :root[data-tone=custom][data-ink=dark]{--paper:#111111}   /* bright picks get dark ink so text stays readable */
 :root[data-tone=white]{--accent:#ffffff;--paper:#111111}   /* the reverse of black: white panes, dark ink */
-:root[data-tone=white] .pimg,:root[data-tone=custom][data-ink=dark] .pimg{filter:brightness(0) opacity(.92)}   /* the white glass pictures turn to dark glass with the ink */
+:root:not([data-tone]) .pimg,:root[data-tone=orange] .pimg,:root[data-tone=white] .pimg,:root[data-tone=custom][data-ink=dark] .pimg{filter:brightness(0) opacity(.92)}   /* the white glass pictures turn to dark glass with the ink */
 .cwrap{position:relative}
 #tWheel{position:absolute;top:calc(100% + 14px);left:50%;translate:-50% 0;width:150px;height:150px;border-radius:50%;
   outline:1px solid var(--paper);outline-offset:3px;cursor:crosshair;touch-action:none;z-index:5}
@@ -271,7 +272,8 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
       <div class="toggles">
         <nav class="view" aria-label="colour">
           <span>colour</span>
-          <button type="button" id="tBlue" aria-pressed="true">blue</button>
+          <button type="button" id="tOrange" aria-pressed="true">orange</button>
+          <button type="button" id="tBlue" aria-pressed="false">blue</button>
           <button type="button" id="tBlack" aria-pressed="false">black</button>
           <button type="button" id="tWhite" aria-pressed="false">white</button>
           <span class="cwrap"><button type="button" id="tCustom" aria-pressed="false" aria-expanded="false" aria-controls="tWheel">custom</button>
@@ -555,7 +557,7 @@ const vCube = $('vCube'), vBoard = $('vBoard');
 const rm = matchMedia('(prefers-reduced-motion: reduce)');
 const say = t => { msg.textContent = t; };
 /* ---------- colour: blue or black, remembered; black by default in dark mode ---------- */
-const tBlue = $('tBlue'), tBlack = $('tBlack'), tWhite = $('tWhite'), tCustom = $('tCustom'), wheel = $('tWheel');
+const tOrange = $('tOrange'), tBlue = $('tBlue'), tBlack = $('tBlack'), tWhite = $('tWhite'), tCustom = $('tCustom'), wheel = $('tWheel');
 /* custom colour wheel: angle = hue, radius = depth (centre black, rim the pure hue). Every colour is allowed;
    when one is too bright for white text (contrast under 4.5:1) the paper/ink colour flips to near-black */
 const lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); };
@@ -607,12 +609,13 @@ const setTone = (t, save) => {
   if (save && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.startViewTransition(swap).finished.finally(done);
   else { swap(); done(); }
-  tBlue.setAttribute('aria-pressed', t === 'blue'); tBlack.setAttribute('aria-pressed', t === 'black'); tWhite.setAttribute('aria-pressed', t === 'white');
+  tOrange.setAttribute('aria-pressed', t === 'orange'); tBlue.setAttribute('aria-pressed', t === 'blue'); tBlack.setAttribute('aria-pressed', t === 'black'); tWhite.setAttribute('aria-pressed', t === 'white');
   tCustom.setAttribute('aria-pressed', t === 'custom'); if (t !== 'custom') openWheel(false);
   if (save) try { localStorage.setItem('nottnb-tone', t); } catch {}
 };
 let savedTone = null; try { savedTone = localStorage.getItem('nottnb-tone'); } catch {}
-setTone(savedTone || (matchMedia('(prefers-color-scheme: dark)').matches || matchMedia('(prefers-contrast: more)').matches ? 'black' : 'blue'));
+setTone(savedTone || (matchMedia('(prefers-color-scheme: dark)').matches || matchMedia('(prefers-contrast: more)').matches ? 'black' : 'orange'));
+tOrange.addEventListener('click', () => setTone('orange', true));
 tBlue.addEventListener('click', () => setTone('blue', true));
 tBlack.addEventListener('click', () => setTone('black', true));
 tWhite.addEventListener('click', () => setTone('white', true));
