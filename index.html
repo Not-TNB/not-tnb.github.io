@@ -38,10 +38,10 @@
 }
 :root[data-tone=black]{--accent:#000000}   /* easier on the eyes */
 :root[data-tone=custom]{--accent:var(--custom,#0000ff)}   /* any hue, kept dark enough for white text */
-#tHue{-webkit-appearance:none;appearance:none;width:110px;height:10px;margin:0 0 0 4px;align-self:center;background:var(--hues);outline:1px solid var(--paper);outline-offset:1px;cursor:pointer}
-#tHue::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:18px;background:var(--paper);border:0}
-#tHue::-moz-range-thumb{width:6px;height:18px;background:var(--paper);border:0;border-radius:0}
-#tHue:focus-visible{outline:2px solid var(--paper)}
+.cwrap{position:relative}
+#tWheel{position:absolute;top:calc(100% + 14px);left:50%;translate:-50% 0;width:150px;height:150px;border-radius:50%;
+  outline:1px solid var(--paper);outline-offset:3px;cursor:crosshair;touch-action:none;z-index:5}
+#tWheel:focus-visible{outline-width:2px}
 .retone *,.retone *::before,.retone *::after{transition:none!important}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
 html{transition:background .3s}
@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 .hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:var(--accent)}
 .top{position:absolute;inset:0 var(--pad) auto;padding-top:clamp(20px,2.9vw,56px);z-index:3;pointer-events:none}
-.top button,.top input{pointer-events:auto}
+.top button,.top canvas{pointer-events:auto}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
 .info{padding-bottom:12px;border-bottom:1px solid var(--muted)}
 .state{margin-top:clamp(14px,1.6vw,30px)}
@@ -267,8 +267,8 @@ button.cc{font:inherit;border:0;background:none;text-align:left;cursor:copy}
           <span>colour</span>
           <button type="button" id="tBlue" aria-pressed="true">blue</button>
           <button type="button" id="tBlack" aria-pressed="false">black</button>
-          <button type="button" id="tCustom" aria-pressed="false">custom</button>
-          <input type="range" id="tHue" min="0" max="359" step="1" value="330" aria-label="custom colour hue" hidden>
+          <span class="cwrap"><button type="button" id="tCustom" aria-pressed="false" aria-expanded="false" aria-controls="tWheel">custom</button>
+          <canvas id="tWheel" width="300" height="300" tabindex="0" role="slider" aria-label="custom colour: drag around for hue, in and out for depth; arrow keys work too" hidden></canvas></span>
         </nav>
         <nav class="view" aria-label="hero view">
           <span>view</span>
@@ -546,19 +546,49 @@ const vCube = $('vCube'), vBoard = $('vBoard');
 const rm = matchMedia('(prefers-reduced-motion: reduce)');
 const say = t => { msg.textContent = t; };
 /* ---------- colour: blue or black, remembered; black by default in dark mode ---------- */
-const tBlue = $('tBlue'), tBlack = $('tBlack'), tCustom = $('tCustom'), tHue = $('tHue');
-/* custom colour: full-saturation hue, as light as it can be while white text keeps >= 5:1 contrast */
+const tBlue = $('tBlue'), tBlack = $('tBlack'), tCustom = $('tCustom'), wheel = $('tWheel');
+/* custom colour wheel: angle = hue, radius = depth (centre black, rim the pure hue). Anything too bright for
+   white text (contrast under 4.5:1) is faded on the wheel and can't be picked: picks snap inward to the limit */
 const lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); };
 const hsl = (h, l) => { const a = Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
-const hueColour = h => { let l = .5; while (l > .15 && 1.05 / (lum(hsl(h, l)) + .05) < 5) l -= .01; const c = hsl(h, l); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); };
-document.documentElement.style.setProperty('--hues', 'linear-gradient(90deg,' + Array.from({length: 13}, (_, i) => hueColour(i * 30 % 360)).join(',') + ')');
-const setHue = (h, save) => {
-  document.documentElement.style.setProperty('--custom', hueColour(+h));
-  if (save) try { localStorage.setItem('nottnb-hue', h); } catch {}
+const rgbOf = (h, r) => hsl(h, r * .5);
+const ok = c => 1.05 / (lum(c) + .05) >= 4.5;
+const rMax = h => { let lo = 0, hi = 1; if (ok(rgbOf(h, 1))) return 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; ok(rgbOf(h, m)) ? lo = m : hi = m; } return lo; };
+const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+let pick = {h: 330, r: 1};
+try { const p = JSON.parse(localStorage.getItem('nottnb-pick')); if (p && isFinite(p.h) && isFinite(p.r)) pick = p; } catch {}
+const drawWheel = () => {
+  const g = wheel.getContext('2d'), W = wheel.width, c = W / 2, img = g.createImageData(W, W);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const dx = x - c + .5, dy = y - c + .5, d = Math.hypot(dx, dy) / c; if (d > 1) continue;
+    const h = (Math.atan2(dy, dx) * 180 / Math.PI + 450) % 360, col = rgbOf(h, d), i = (y * W + x) * 4;
+    img.data.set(col, i); img.data[i + 3] = ok(col) ? 255 : 60;
+  }
+  g.putImageData(img, 0, 0);
+  const a = (pick.h - 90) * Math.PI / 180, px = c + Math.cos(a) * pick.r * c, py = c + Math.sin(a) * pick.r * c;
+  g.lineWidth = 4; g.strokeStyle = '#fff'; g.beginPath(); g.arc(px, py, 11, 0, 7); g.stroke();
+  g.lineWidth = 2; g.strokeStyle = '#000'; g.beginPath(); g.arc(px, py, 14, 0, 7); g.stroke();
 };
-let savedHue = null; try { savedHue = localStorage.getItem('nottnb-hue'); } catch {}
-if (savedHue !== null) tHue.value = savedHue;
-setHue(tHue.value);
+const setPick = (h, r, save) => {
+  h = (h % 360 + 360) % 360; r = Math.max(0, Math.min(r, rMax(h)));
+  pick = {h, r}; const col = hex(rgbOf(h, r));
+  document.documentElement.style.setProperty('--custom', col);
+  wheel.setAttribute('aria-valuetext', col);
+  if (!wheel.hidden) drawWheel();
+  if (save) try { localStorage.setItem('nottnb-pick', JSON.stringify(pick)); } catch {}
+};
+setPick(pick.h, pick.r);
+const fromPointer = e => { const b = wheel.getBoundingClientRect(), dx = e.clientX - b.left - b.width / 2, dy = e.clientY - b.top - b.height / 2;
+  setPick((Math.atan2(dy, dx) * 180 / Math.PI + 450) % 360, Math.min(1, Math.hypot(dx, dy) / (b.width / 2)), true); };
+wheel.addEventListener('pointerdown', e => { e.stopPropagation(); wheel.setPointerCapture(e.pointerId); fromPointer(e); });
+wheel.addEventListener('pointermove', e => { if (wheel.hasPointerCapture(e.pointerId)) fromPointer(e); });
+wheel.addEventListener('keydown', e => {
+  const k = {ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, .04], ArrowDown: [0, -.04]}[e.key];
+  if (k) { e.preventDefault(); e.stopPropagation(); setPick(pick.h + k[0], pick.r + k[1], true); }
+  if (e.key === 'Escape') { e.stopPropagation(); openWheel(false); tCustom.focus(); }
+});
+const openWheel = v => { wheel.hidden = !v; tCustom.setAttribute('aria-expanded', v); if (v) drawWheel(); };
+addEventListener('pointerdown', e => { if (!wheel.hidden && !e.target.closest('.cwrap')) openWheel(false); }, true);
 const setTone = (t, save) => {
   const de = document.documentElement;   // one cross-fade for the whole page: swap every colour in a single frame (board cells' own fades paused), animated by a view transition where supported
   const swap = () => { de.classList.add('retone'); de.dataset.tone = t; void de.offsetWidth; };
@@ -567,15 +597,14 @@ const setTone = (t, save) => {
     document.startViewTransition(swap).finished.finally(done);
   else { swap(); done(); }
   tBlue.setAttribute('aria-pressed', t === 'blue'); tBlack.setAttribute('aria-pressed', t === 'black');
-  tCustom.setAttribute('aria-pressed', t === 'custom'); tHue.hidden = t !== 'custom';
+  tCustom.setAttribute('aria-pressed', t === 'custom'); if (t !== 'custom') openWheel(false);
   if (save) try { localStorage.setItem('nottnb-tone', t); } catch {}
 };
 let savedTone = null; try { savedTone = localStorage.getItem('nottnb-tone'); } catch {}
 setTone(savedTone || (matchMedia('(prefers-color-scheme: dark)').matches || matchMedia('(prefers-contrast: more)').matches ? 'black' : 'blue'));
 tBlue.addEventListener('click', () => setTone('blue', true));
 tBlack.addEventListener('click', () => setTone('black', true));
-tCustom.addEventListener('click', () => setTone('custom', true));
-tHue.addEventListener('input', () => setHue(tHue.value, true));   // live, no cross-fade while dragging
+tCustom.addEventListener('click', () => { const was = document.documentElement.dataset.tone === 'custom'; if (!was) setTone('custom', true); openWheel(was ? wheel.hidden : true); });
 let heroVis = true; new IntersectionObserver(([e]) => { heroVis = e.intersectionRatio > .35; }, {threshold: [0, .35, 1]}).observe(hero);
 const CUBE_MSG = matchMedia('(hover: none)').matches ? 'drag to spin, tap to play' : 'UFLBRDxyz, shift to inverse';
 msg.textContent = CUBE_MSG;
@@ -822,7 +851,7 @@ addEventListener('pointermove', e => {
 }, {passive: true});
 const down = e => {
   if (mode !== 'cube' || e.button > 0) return;
-  if (e.target.closest && e.target.closest('button:not(.sk), input')) return;   // controls (incl. the hue slider) keep their own pointer
+  if (e.target.closest && e.target.closest('button:not(.sk), canvas')) return;   // controls (incl. the hue slider) keep their own pointer
   const onStage = stage.contains(e.target);
   if (!onStage && e.pointerType !== 'mouse') return;   // on touch, let the page scroll
   drag = {x: e.clientX, y: e.clientY, moved: 0, onStage};
@@ -835,7 +864,7 @@ hero.addEventListener('pointerdown', down);
 // in board mode, a click anywhere off the board goes back to the cube
 hero.addEventListener('click', e => {
   const hit = document.elementFromPoint(e.clientX, e.clientY) || e.target;   // pointer capture retargets clicks to the hero
-  if (mode === 'cube' || stage.contains(hit) || hit.closest('button,a,input')) return;
+  if (mode === 'cube' || stage.contains(hit) || hit.closest('button,a,canvas')) return;
   setMode('cube');
 });
 // while someone is playing with the cube or the board, the wordmark steps back
