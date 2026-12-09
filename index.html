@@ -573,7 +573,9 @@ const drawWheel = () => {
 const setPick = (h, r, save) => {
   h = (h % 360 + 360) % 360; r = Math.max(0, Math.min(r, 1));
   pick = {h, r}; const col = hex(rgbOf(h, r));
-  document.documentElement.style.setProperty('--custom', col);
+  const de = document.documentElement;   // live recolour: pause transitions (board cells fade theirs) so everything moves together
+  de.classList.add('retone'); clearTimeout(setPick.t); setPick.t = setTimeout(() => de.classList.remove('retone'), 120);
+  de.style.setProperty('--custom', col);
   document.documentElement.dataset.ink = ok(rgbOf(h, r)) ? 'light' : 'dark';   // too bright for white text: the ink flips to near-black
   wheel.setAttribute('aria-valuetext', col);
   if (!wheel.hidden) drawWheel();
