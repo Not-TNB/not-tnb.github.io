@@ -1125,7 +1125,8 @@ const tick = t => {
   if (F !== lastF) {
     hero.style.setProperty('--f', F.toFixed(4)); if (!anim && !tl) renderAll();
     if (F === 1) pieces.forEach(c => { if (c.st.length === 1 && !isId(c.R)) { c.R = ID(); renderPiece(c, unit()); } });   // unspin centres while hidden
-    if ((F === 1) !== (lastF === 1)) { if (F === 1 && lastF !== -1) sfxLand(); hero.classList.toggle('done', F === 1); sync(); setRoving(); if (F === 1 && viaKeyFocus) { viaKeyFocus = false; cells[focusIdx].focus(); } }
+    if (lastF >= 0 && lastF < .5 && F >= .5) sfxLand();   // the thunk lands halfway through the flatten
+    if ((F === 1) !== (lastF === 1)) { hero.classList.toggle('done', F === 1); sync(); setRoving(); if (F === 1 && viaKeyFocus) { viaKeyFocus = false; cells[focusIdx].focus(); } }
     lastF = F;
   }
   requestAnimationFrame(tick);
