@@ -890,6 +890,9 @@ const undoHistory = () => simplify(history.slice().reverse().map(m => ({axis: m.
 /* ---------- tic-tac-toe ---------- */
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 let b = Array(9).fill(null), busy = false, over = false, focusIdx = 4, mode = 'cube';
+let oFirst = Math.random() < .5;     // coin flip for who opens, fresh each match
+const SLIP = .07;                    // chance per move that o plays a worse move, so it can be beaten
+const hello = () => oFirst ? 'you play as X. o goes first.' : 'you play as X';
 const winner = s => {
   for (const [a, c, d] of LINES) if (s[a] && s[a] === s[c] && s[a] === s[d]) return {p: s[a], line: [a, c, d]};
   return s.every(Boolean) ? {p: null, line: []} : null;
@@ -906,6 +909,16 @@ const minimax = (s, turn, depth) => {
   }
   return best;
 };
+// o's move: score every free cell, pick at random among the best (so games vary),
+// and now and then slip and pick at random among the rest
+const pickMove = s => {
+  const scored = [];
+  for (let i = 0; i < 9; i++) if (!s[i]) { s[i] = 'o'; scored.push({i, score: minimax(s, 'x', 1).score}); s[i] = null; }
+  const top = Math.max(...scored.map(m => m.score));
+  const best = scored.filter(m => m.score === top), worse = scored.filter(m => m.score < top);
+  const pool = worse.length && Math.random() < SLIP ? worse : best;
+  return pool[Math.random() * pool.length | 0].i;
+};
 const label = (i, v) => cells[i].setAttribute('aria-label', `row ${(i / 3 | 0) + 1}, column ${i % 3 + 1}, ${v}`);
 const draw = (i, p) => {
   const c = cells[i];
@@ -921,23 +934,29 @@ const finish = w => {
   setTimeout(reset, 1500);
 };
 const reset = () => {
-  b = Array(9).fill(null); over = false; busy = false;
+  b = Array(9).fill(null); over = false; busy = false; oFirst = Math.random() < .5;
   cells.forEach((c, i) => { c.innerHTML = ''; c.classList.remove('win'); label(i, 'empty'); });
   sync();
-  if (mode === 'board') say('you play as X');
+  if (mode === 'board') say(hello());
+  oOpens();
 };
-const play = i => {
-  if (!playable() || busy || over || b[i]) return;
-  b[i] = 'x'; draw(i, 'x');
-  let w = winner(b); if (w) return finish(w);
+const oMove = () => {
   busy = true; sync(); say('o is thinking.');
   setTimeout(() => {
-    const m = minimax(b.slice(), 'o', 0);
-    b[m.i] = 'o'; draw(m.i, 'o'); busy = false;
-    w = winner(b); if (w) return finish(w);
+    const i = pickMove(b.slice());
+    b[i] = 'o'; draw(i, 'o'); busy = false;
+    const w = winner(b); if (w) return finish(w);
     sync(); say('your move.');
     if (document.activeElement && document.activeElement.disabled) moveFocus(0);
   }, rm.matches ? 150 : 420);
+};
+// when o won the coin flip, it opens as soon as the board is down and empty
+const oOpens = () => { if (oFirst && playable() && !busy && !over && !b.some(Boolean)) oMove(); };
+const play = i => {
+  if (!playable() || busy || over || b[i]) return;
+  b[i] = 'x'; draw(i, 'x');
+  const w = winner(b); if (w) return finish(w);
+  oMove();
 };
 cubeEl.addEventListener('click', e => { const c = e.target.closest('.cell'); if (c && playable()) { focusIdx = +c.dataset.i; play(focusIdx); } });
 
@@ -1061,7 +1080,7 @@ const setMode = (m, viaKey) => {
   const flatten = () => {
     if (token !== solveToken) return;
     mode = 'board'; hero.classList.add('flat'); stage.tabIndex = -1;
-    say(over ? msg.textContent : b.some(Boolean) ? 'your move.' : 'you play as X');
+    say(over ? msg.textContent : b.some(Boolean) ? 'your move.' : hello());
   };
   const solveNow = () => {
     if (token !== solveToken) return;
@@ -1126,7 +1145,7 @@ const tick = t => {
     hero.style.setProperty('--f', F.toFixed(4)); if (!anim && !tl) renderAll();
     if (F === 1) pieces.forEach(c => { if (c.st.length === 1 && !isId(c.R)) { c.R = ID(); renderPiece(c, unit()); } });   // unspin centres while hidden
     if (lastF >= 0 && lastF < .5 && F >= .5) sfxLand();   // the thunk lands halfway through the flatten
-    if ((F === 1) !== (lastF === 1)) { hero.classList.toggle('done', F === 1); sync(); setRoving(); if (F === 1 && viaKeyFocus) { viaKeyFocus = false; cells[focusIdx].focus(); } }
+    if ((F === 1) !== (lastF === 1)) { hero.classList.toggle('done', F === 1); sync(); setRoving(); oOpens(); if (F === 1 && viaKeyFocus) { viaKeyFocus = false; cells[focusIdx].focus(); } }
     lastF = F;
   }
   requestAnimationFrame(tick);
